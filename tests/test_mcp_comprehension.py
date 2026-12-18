@@ -136,11 +136,19 @@ class TestMCPComprehension:
 
 
 async def _get_tool_doc(name: str) -> str:
-    """Get tool docstring from FastMCP."""
+    """
+    Get what a client is sent for a tool: its description and parameter schema.
+
+    Not the docstring itself: FastMCP keeps only a docstring's opening text and its Args,
+    so anything written under Returns never reaches the model.
+    """
+    import json
+
     from kuri_bibi.mcp_server import mcp
 
-    tool = await mcp.get_tool(name)
-    return (tool.fn.__doc__ or "") if tool else ""
+    tools = {t.name: t for t in await mcp.list_tools()}
+    tool = tools.get(name)
+    return (tool.description or "") + "\n" + json.dumps(tool.parameters, ensure_ascii=False) if tool else ""
 
 
 class TestDocStringCompleteness:
@@ -164,3 +172,15 @@ class TestDocStringCompleteness:
         assert "AND" in doc
         assert "OR" in doc
         assert "[[" in doc  # Example format
+
+        # How to present the results
+        assert "![name](image)" in doc
+        assert "二手" in doc
+        assert "`note`" in doc
+
+    @pytest.mark.asyncio
+    async def test_browse_products_points_to_the_steps_in_its_result(self) -> None:
+        """The board's steps are sent with the result, so the description must say so."""
+        doc = await _get_tool_doc("browse_products")
+        assert "steps to publish and" in doc
+        assert "boards/<board>" not in doc

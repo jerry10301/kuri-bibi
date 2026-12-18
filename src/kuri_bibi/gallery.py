@@ -187,7 +187,28 @@ def reserve_sprites(thumbs: dict[int, bytes], numbers: list[int]) -> list[tuple[
     return pack_sprites(thumbs, numbers, RESERVE_CELL, RESERVE_COLS, RESERVE_ROWS)
 
 
-async def build_gallery(query: str, comparison: Comparison, folder: Path) -> Gallery:
+def cut_thumbs(folder: Path, items: list[dict], numbers: list[int]) -> dict[int, bytes]:
+    """Cut the photos of numbered items back out of the board's sprites, as JPEG bytes."""
+    by_no = {item["no"]: item for item in items}
+    out: dict[int, bytes] = {}
+    sprites: dict[str, Image.Image] = {}
+    for no in numbers:
+        sprite = by_no.get(no, {}).get("sprite")
+        if not sprite:
+            continue
+        if sprite["src"] not in sprites:
+            with Image.open(folder / sprite["src"]) as raw:
+                sprites[sprite["src"]] = raw.convert("RGB")
+        img = sprites[sprite["src"]]
+        cell = img.width // sprite["cols"]
+        x, y = (sprite["cell"] % sprite["cols"]) * cell, (sprite["cell"] // sprite["cols"]) * cell
+        buf = io.BytesIO()
+        img.crop((x, y, x + cell, y + cell)).save(buf, "JPEG", quality=85)
+        out[no] = buf.getvalue()
+    return out
+
+
+async def build_gallery(query: str, comparison: Comparison, folder: Path, board: str = "") -> Gallery:
     """
     Write the board for a comparison into folder and return what was written.
 
@@ -196,13 +217,14 @@ async def build_gallery(query: str, comparison: Comparison, folder: Path) -> Gal
         comparison: The results to show; main products are numbered before accessories,
             and the reserve (comparison.extra) after both.
         folder: Created if missing. Old thumbnails in it are replaced.
+        board: The board's id; by default one is made from the time.
     """
     rows = numbered(comparison)
     thumbs = await _download({no: p.image for no, _, p in rows if p.image})
-    return await asyncio.to_thread(write_gallery, query, rows, thumbs, folder)
+    return await asyncio.to_thread(write_gallery, query, rows, thumbs, folder, board)
 
 
-def write_gallery(query: str, rows: list[tuple[int, str, Product]], thumbs: dict[int, bytes], folder: Path) -> Gallery:
+def write_gallery(query: str, rows: list[tuple[int, str, Product]], thumbs: dict[int, bytes], folder: Path, board: str = "") -> Gallery:
     """Write the board's files for numbered rows and their downloaded thumbnails."""
     folder.mkdir(parents=True, exist_ok=True)
     for old in [*folder.glob("sheet-*.jpg"), *folder.glob("more-*.jpg"), *folder.glob("board-*.jpg"), *folder.glob("img/*.jpg")]:
@@ -240,7 +262,7 @@ def write_gallery(query: str, rows: list[tuple[int, str, Product]], thumbs: dict
 
     # The board id keys this search's picks and tags in the page's database, so a new
     # search published to the same page does not inherit the numbers of the last one.
-    board = "b" + datetime.now().strftime("%Y%m%d%H%M%S")
+    board = board or "b" + datetime.now().strftime("%Y%m%d%H%M%S")
     payload = {"query": query, "board": board, "items": items}
     (folder / "items.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     page = resources.files("kuri_bibi").joinpath("gallery_page.html").read_text(encoding="utf-8")

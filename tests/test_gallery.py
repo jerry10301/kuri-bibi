@@ -114,8 +114,11 @@ async def test_browse_products_returns_the_summary_and_sheets(tmp_path, monkeypa
     async with Client(mcp_server.mcp) as client:
         result = await client.call_tool("browse_products", {"query": "保溫瓶", "output_dir": str(tmp_path)})
 
-    text, *images = result.content
+    text, guide, *images = result.content
     assert "board: b" in text.text
+    # The steps travel with the result: a client keeps only a description's opening text.
+    assert guide.text == mcp_server.BOARD_GUIDE
+    assert "boards/<board>/picks" in guide.text
     assert "price bands searched (an even share from each): 100-200, 201-400" in text.text
     assert "1 | 300 | 蝦皮(經飛比) |  | 粉紅保溫瓶" in text.text
     assert "3 | 30 | PChome |  | 杯刷 | 配件" in text.text

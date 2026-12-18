@@ -22,11 +22,15 @@ momo、PChome、Coupang 酷澎、ETMall 東森、Rakuten 樂天、Yahoo購物中
 | 工具 | 適合 | 結果 |
 |------|------|------|
 | `compare_prices` | 已經知道要買哪一款，想找最低價 | 各平台最便宜的商品清單，分成主商品與配件，附圖片和連結 |
-| `browse_products` | 外型比規格重要、還沒決定買哪款（保溫瓶、衣服、包包、家具、禮物） | 聊天視窗旁的商品照片看板，和 Claude 一起篩選 |
+| `browse_products` | 外型比規格重要、還沒決定買哪款（保溫瓶、衣服、包包、家具、禮物） | 對話裡（或聊天視窗旁）的商品照片看板，和 AI 一起篩選 |
 
 ## 看板：和小栗一起挑
 
-> 看板需要能建立 Artifact 頁面的 Claude 應用程式（Claude Desktop、claude.ai）。
+> 看板有兩種顯示方式，栗比比會自動選：
+> - **ChatGPT、claude.ai 網頁版、Claude Desktop**：看板直接顯示在對話裡（MCP Apps），可以按「放大看板」全螢幕看。
+> - **Claude Code 等不支援 MCP Apps 的應用程式**：Claude 把看板建立成聊天旁邊的 Artifact 頁面。
+>
+> 在對話裡的看板不能自己呼叫 AI，所以查評價、看備用商品照片分類、更新松果罐價格這三件事，會改成按下按鈕後在聊天裡請 AI 做，做好再顯示回看板。
 
 **打開看板時**
 - **小栗先問一題**：例如「最在意哪一點？好洗／輕、好帶／保溫久／便宜就好」。題目由 Claude 依這次搜尋的商品出，也可以按「還沒想法，先隨便看看」跳過。
@@ -93,12 +97,57 @@ claude mcp add kuri-bibi -- uv run --directory /path/to/kuri-bibi kuri-bibi-mcp
 
 在 `~/.gemini/settings.json` 加上同樣的 `mcpServers` 設定。Gemini CLI 沒有 Artifact 頁面，只能用 `compare_prices`。
 
-### ChatGPT 與 Perplexity
+### Perplexity
 
-- **ChatGPT（Developer Mode，Plus 以上方案）**：只接受遠端 HTTPS 的 MCP 伺服器，需要先部署或用 ngrok 轉出去，再到 Settings → Connectors 新增。詳見 [OpenAI 說明](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt/)。
-- **Perplexity（macOS 桌面版）**：Settings → Connectors → Add Connector → Simple，指令填 `uv run --directory /path/to/kuri-bibi kuri-bibi-mcp`。詳見 [Perplexity 說明](https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity)。
+Perplexity（macOS 桌面版）：Settings → Connectors → Add Connector → Simple，指令填 `uv run --directory /path/to/kuri-bibi kuri-bibi-mcp`。詳見 [Perplexity 說明](https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity)。
 
 > 從原專案升級：舊指令 `price-compare-mcp`、`price-compare` 仍然可以用，原本的設定不用改。
+
+## 在 ChatGPT、claude.ai 網頁版使用
+
+ChatGPT 和 claude.ai 網頁版不會在你的電腦上執行程式，只能用「網址」連到 MCP 伺服器。所以要做兩件事：讓栗比比用網址提供服務，再給它一個外面連得到的 HTTPS 網址。
+
+> 比價和看板都能用：看板會直接顯示在對話裡。看板的資料（分類、你按的喜歡、松果罐）存在執行栗比比的電腦上，預設在 `~/kuri-bibi-boards`。
+
+### 步驟 1：用網址模式啟動栗比比
+
+先照上面「安裝」把專案下載好，然後在專案資料夾執行：
+
+```bash
+uv run kuri-bibi-mcp --http
+```
+
+看到 `Uvicorn running on http://127.0.0.1:8000` 就是好了。這個視窗不要關。
+
+### 步驟 2：取得公開的 HTTPS 網址
+
+用 Cloudflare 的免費通道，不用註冊帳號。另外開一個終端機視窗：
+
+```powershell
+winget install --id Cloudflare.cloudflared
+```
+
+```bash
+cloudflared tunnel --url http://localhost:8000
+```
+
+畫面上會出現一個像 `https://xxxx-xxxx.trycloudflare.com` 的網址。**連線網址是它後面加上 `/mcp`**，例如 `https://xxxx-xxxx.trycloudflare.com/mcp`。
+
+> macOS 用 `brew install cloudflared` 安裝。
+
+要注意：
+- **電腦要開著**：兩個視窗都要一直開著，關掉後 ChatGPT、Claude 就連不到。
+- **網址每次都會變**：重新執行 `cloudflared` 會拿到新網址，要回到 ChatGPT、claude.ai 把連接器的網址改掉。想要固定網址，可以用 Cloudflare 帳號建立[具名通道](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)。
+- **知道網址的人都能用**：栗比比只會查公開的商品價格，不會碰到你的檔案或帳號，但搜尋是從你的網路連出去的。不用的時候把兩個視窗關掉。
+- **為什麼不放到雲端主機**：博客來等網站會擋海外和雲端機房的連線，在台灣的電腦上執行，15 個平台才查得齊。
+
+### 步驟 3A：連到 ChatGPT
+
+<!-- CHATGPT_STEPS -->
+
+### 步驟 3B：連到 claude.ai 網頁版
+
+<!-- CLAUDE_STEPS -->
 
 ## 工具參數
 
@@ -146,7 +195,7 @@ compare_prices(                                                # (JBL 或 BOSE) 
 | `require_words` / `include_auction` / `platform` | | | 同 `compare_prices` |
 | `output_dir` | str | `~/kuri-bibi-boards` | 看板檔案放的資料夾，也可以用環境變數 `KURI_BIBI_BOARD_DIR` 設定 |
 
-工具會寫出看板頁面、商品縮圖拼圖和小栗的圖檔，並回傳給 Claude 看的編號縮圖。Claude 會依工具說明把看板建立成 Artifact 頁面，再寫入分類、標籤和推薦。網站的商品圖片不能直接顯示在頁面上，所以工具會先下載縮圖，每次約 1～2 秒。
+工具會寫出看板頁面、商品縮圖拼圖和小栗的圖檔，並回傳給 AI 看的編號縮圖。支援 MCP Apps 的應用程式會直接在對話裡顯示看板，AI 用 `board_write`、`board_read` 寫入分類、標籤和推薦、讀取你按的喜歡；其他應用程式則由 Claude 依工具說明把看板建立成 Artifact 頁面。網址模式下 `output_dir` 不會使用，看板一律存在伺服器自己的資料夾。網站的商品圖片不能直接顯示在頁面上，所以工具會先下載縮圖，每次約 1～2 秒。
 
 ## 直接在終端機比價
 
@@ -194,6 +243,9 @@ uv run mypy src/kuri_bibi/ --ignore-missing-imports
 ## 版本歷史
 
 ### 未發布
+- 🌐 **網址模式**：`kuri-bibi-mcp --http` 以 Streamable HTTP（`/mcp`）提供服務，給 ChatGPT、claude.ai 網頁版連線；`compare_prices` 標示為唯讀，ChatGPT 不會每次搜尋都要求確認
+- 🪟 **看板改用 MCP Apps**：ChatGPT、claude.ai、Claude Desktop 直接在對話裡顯示看板，不必建立 Artifact；看板資料存在栗比比這邊，AI 用新工具 `board_read`、`board_write` 讀寫，看板每 3 秒同步；你按的喜歡、需求和價格範圍會自動告訴 AI。查評價、備用商品分類、更新松果罐價格改成在聊天裡請 AI 做（新工具 `board_reserve_sheets` 讓 AI 看備用商品照片）。Claude Code 仍用 Artifact 看板
+- 🐛 **工具說明沒有完整送到 AI**：FastMCP 只保留 docstring 開頭的說明和參數，寫在 `Returns` 底下的內容會被丟掉，所以看板的 7 個操作步驟、比價結果要顯示圖片和標示二手的說明，AI 都沒收到。比價的說明移到開頭；看板步驟改成隨結果一起回傳，只在建看板時才佔用字數。測試改成檢查 AI 實際收到的內容
 - 🏷️ **改名「栗比比 Kuri Bibi」**：套件名稱改為 `kuri-bibi`，新增指令 `kuri-bibi-mcp`、`kuri-bibi`（舊指令 `price-compare-mcp`、`price-compare` 保留）；README 重寫，註明原專案出處、使用的開源套件與素材來源
 - 📓 **看板新風格**：暖色筆記本風格（米白底、白卡片、圓體字，橘色只用在價格）；小栗待在右下角陪逛、會揮手；看板打開先問一題、記下「你的需求」標籤；推薦商品附理由和符合／注意標籤；選購重點收成小筆記；篩選收進「篩選與排序」；收藏清單改名「松果罐」
 - 🐿️ **看板吉祥物小栗**：原創小松鼠，依狀況換表情（分類中、你按喜歡、查評價、查不到、閒置），尊重「減少動態效果」設定

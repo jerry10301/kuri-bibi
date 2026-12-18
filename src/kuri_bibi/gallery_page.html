@@ -14,6 +14,8 @@
   --warn-bg:light-dark(#fdebdd,#4a2a17);--warn-ink:light-dark(#9a4210,#f7c29b);--like:light-dark(#b4501a,#e0773a);--paper:light-dark(#fff8ef,#241c16)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html.framed{height:100%;overflow:hidden}html.framed body{height:100%;overflow:auto}
+.full{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Chiron GoRound TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 button,select,input{font-family:inherit}
 button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
@@ -287,9 +289,10 @@ dialog.detail::backdrop{background:rgba(40,25,15,.5)}
 </head>
 <body>
 <header class="top"><div class="in">
-  <div class="brand"><img src="mascot-happy.webp" alt="" width="40" height="40"><span>栗比比</span></div>
+  <div class="brand"><img id="brandimg" src="mascot-happy.webp" alt="" width="40" height="40"><span>栗比比</span></div>
   <h1><button class="q" id="qbtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><span id="title">比價看板</span><small id="sub"></small></button></h1>
   <button class="jar" id="f-watch" type="button" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15" rx="6" ry="7" fill="#E9B460" stroke="#5D4037" stroke-width="1.6"></ellipse><path d="M5 11 Q12 3 19 11 Z" fill="#8A5A36" stroke="#5D4037" stroke-width="1.6" stroke-linejoin="round"></path></svg>松果罐 <b id="wcount">0</b></button>
+  <button class="full" id="fullbtn" type="button" hidden>放大看板</button>
 </div>
 <div class="in needs" id="needs" role="group" aria-label="你的需求"></div>
 </header>
@@ -338,6 +341,11 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "$" + Number(n).toLocaleString("en-US");
 let items = [], board = "", picks = {}, tags = {}, view = null, db = null, cat = "";
+// Pictures by file name. Beside an artifact the files sit next to the page; inside an
+// MCP App there are no files, so the host's server sends them and they become data URIs.
+const ASSETS = window.KURI_ASSETS || {};
+const asset = name => ASSETS[name] || name;
+let apps = null;
 // Tags come two ways: a map in the board document ({"tags": {"9": {...}}}), which Claude
 // writes in one go with the groups, and one document per item under boards/<board>/tags,
 // which the page writes as it sorts the reserve. Per-item documents win on the same field.
@@ -435,8 +443,9 @@ const SHEET_COLS = 5, SHEET_CELL = 200, PER_SHEET = 25, CHECK_PARALLEL = 2;
 let sample = null, checking = null, checkNote = "", sprites = {};
 
 function spriteImage(src) {
-  if (!sprites[src]) sprites[src] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
-  return sprites[src];
+  const url = asset(src);
+  if (!sprites[url]) sprites[url] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
+  return sprites[url];
 }
 
 // A numbered contact sheet of reserve photos, cut from the sprites the board ships with.
@@ -517,7 +526,7 @@ let reviews = {}, reviewing = {}, detailNo = 0;
 function photo(i) {
   const s = i.sprite;
   return i.img ? `<img src="${esc(i.img)}" alt="">`
-    : s ? `<div class="sp" style="background-image:url('${esc(s.src)}');background-size:${s.cols * 100}% ${s.rows * 100}%;background-position:${s.cols > 1 ? (s.cell % s.cols) / (s.cols - 1) * 100 : 0}% ${s.rows > 1 ? Math.floor(s.cell / s.cols) / (s.rows - 1) * 100 : 0}%"></div>`
+    : s ? `<div class="sp" style="background-image:url('${esc(asset(s.src))}');background-size:${s.cols * 100}% ${s.rows * 100}%;background-position:${s.cols > 1 ? (s.cell % s.cols) / (s.cols - 1) * 100 : 0}% ${s.rows > 1 ? Math.floor(s.cell / s.cols) / (s.rows - 1) * 100 : 0}%"></div>`
     : "<span>沒有圖片</span>";
 }
 
@@ -546,7 +555,7 @@ function drawDetail() {
       ${w ? `<div class="txt wait with-xl">${xl("thinking", 48)}<span>Claude 正在網路上查這件商品的規格和評價，並逐篇核對講的是不是同一款…${w.n ? "（整理中）" : "（約 20～40 秒）"}</span></div>`
         : r ? `${reviewHTML(r)}
           <p class="when">${r.at ? "整理於 " + esc(String(r.at).slice(0, 10)) : ""}・網路評價由 Claude 搜尋整理，可能有誤，購買前請點來源確認。</p>`
-        : `<div class="txt wait with-xl">${xl(reviewNote ? "sorry" : "waiting", 44)}<span>${esc(reviewNote || "還沒有評價。")}</span></div>`}
+        : `<div class="txt wait with-xl">${xl(reviewNote && !apps ? "sorry" : "waiting", 44)}<span>${esc(reviewNote || "還沒有評價。")}</span></div>${apps && !reviewNote ? '<button class="askrev" data-review="again">請 Claude 上網查評價</button>' : ""}`}
     </section>
   </div>`;
 }
@@ -557,7 +566,7 @@ function openDetail(no) {
   reviewNote = "";
   drawDetail();
   if (!$("detail").open) $("detail").showModal();
-  if (!reviews[no]) findReviews(no);
+  if (!reviews[no] && !apps) findReviews(no);
 }
 
 // What a source reviews, against the item: the same model, another model of the same
@@ -617,6 +626,12 @@ function cleanReview(raw, found) {
 async function findReviews(no) {
   const i = items.find(x => x.no === no);
   if (!i || reviewing[no]) return;
+  if (!sample && apps) {
+    reviewNote = "已在聊天裡請 Claude 查，查好會出現在這裡（可能要一兩分鐘）。";
+    drawDetail();
+    apps.message(`請上網查看板上 ${no} 號「${i.name}」（${i.platform}，${i.price} 元）的商品資訊和評價，照 board_read 說明的 reviews 格式用 board_write 存到 boards/${board}/reviews/n${no}，再跟我說重點。`);
+    return;
+  }
   if (!sample) { reviewNote = "這裡沒辦法請 Claude 上網搜尋。可以在聊天裡請 Claude 找 " + no + " 號的評價。"; drawDetail(); return; }
   try {
     const lim = await sample.limits?.();
@@ -771,6 +786,11 @@ async function priceOf(w) {
 
 async function refreshPrices() {
   if (refreshing) return;
+  if (!sample && apps) {
+    refreshMood = "thinking"; refreshNote = "已在聊天裡請 Claude 用比價重新查松果罐的價格，查好會更新在這裡。"; drawWatch();
+    apps.message("請幫我更新松果罐的價格（先用 board_read 讀出松果罐，再用 compare_prices 逐件查）。");
+    return;
+  }
   if (!sample) { refreshMood = "sorry"; refreshNote = "這裡沒辦法請 Claude 上網查價。請在聊天裡跟 Claude 說「更新松果罐的價格」。"; drawWatch(); return; }
   try {
     const lim = await sample.limits?.();
@@ -835,16 +855,16 @@ function drawWatch() {
     <div class="top-row"><h2><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15" rx="6" ry="7" fill="#E9B460" stroke="#5D4037" stroke-width="1.6"></ellipse><path d="M5 11 Q12 3 19 11 Z" fill="#8A5A36" stroke="#5D4037" stroke-width="1.6" stroke-linejoin="round"></path></svg>松果罐（${list.length} 件）</h2>${list.length ? `<button id="wrefresh" ${refreshing ? "disabled" : ""}>${refreshing ? "更新中…" : "更新即時價格"}</button>` : ""}</div>
     ${refreshing ? `<p class="prog with-xl" role="status">${xl("thinking", 40)}<span>Claude 正在上網查最新價格…（${refreshing.done} / ${refreshing.total}）</span></p>` : refreshNote ? `<p class="prog with-xl" role="status">${xl(refreshMood, 40)}<span>${esc(refreshNote)}</span></p>` : ""}
     <p class="hint">按商品右上角的松果就能收進來，換搜別的東西也會留著。「更新即時價格」是 Claude 上網搜尋到的價格，可能跟賣場頁面有落差，請點來源確認；要最準的，在聊天裡跟 Claude 說「更新松果罐的價格」，它會直接去各購物網站重新比價。</p>
-    ${list.length ? list.map(row).join("") : '<div class="xl-empty"><img src="mascot-resting.webp" alt="" width="150" height="150"><p>罐子還是空的。按商品右上角的松果，小栗幫你收著。</p></div>'}
+    ${list.length ? list.map(row).join("") : '<div class="xl-empty"><img src="${asset("mascot-resting.webp")}" alt="" width="150" height="150"><p>罐子還是空的。按商品右上角的松果，小栗幫你收著。</p></div>'}
   </div>`;
 }
 
 // 小栗, the board's mascot: one illustration per mood, nudged by CSS (still for reduced motion).
 const XL_FILE = {happy: "happy", asking: "asking", thinking: "thinking", found: "found", sorry: "sorry", waiting: "resting"};
-const xl = (mood, size) => `<img class="xli m-${mood}" src="mascot-${XL_FILE[mood] || "happy"}.webp" width="${size}" height="${size}" alt="">`;
+const xl = (mood, size) => `<img class="xli m-${mood}" src="${asset(`mascot-${XL_FILE[mood] || "happy"}.webp`)}" width="${size}" height="${size}" alt="">`;
 // In the corner a happy Xiao Li waves (an animated picture), or stands still for reduced motion.
 const palArt = mood => mood === "happy"
-  ? '<picture><source srcset="mascot-happy.webp" media="(prefers-reduced-motion: reduce)"><img class="xli" src="mascot-wave.webp" width="140" height="140" alt=""></picture>'
+  ? `<picture><source srcset="${asset("mascot-happy.webp")}" media="(prefers-reduced-motion: reduce)"><img class="xli" src="${asset("mascot-wave.webp")}" width="140" height="140" alt=""></picture>`
   : xl(mood, 140);
 const XL_HELLO = ["點商品照片，我幫你上網查評價和規格。", "想買但還不想下手的，按松果收進松果罐。", "喜歡的按愛心，Claude 會照著幫你縮小範圍。", "上面「你的需求」可以加減條件，Claude 下次會照著挑。"];
 let buddyFlash = null, buddyShown = "", buddyMood = "", folded = false, lastAct = Date.now(), hello = 0;
@@ -908,6 +928,7 @@ function drawNeeds() {
 }
 function setNeeds(list) {
   needs = list;
+  tellModel();
   drawNeeds();
   const ref = db && db.doc(`boards/${board}/prefs/needs`);
   if (ref) ref.set({list: needs, at: new Date().toISOString()}).catch(() => { $("status").textContent = "需求沒能存起來，Claude 可能看不到。"; });
@@ -987,6 +1008,7 @@ function ask(name) {
   const body = {category: name, words: g && Array.isArray(g.words) ? g.words : [], nos: g && Array.isArray(g.nos) ? g.nos : [],
     min: price.min, max: price.max, at: new Date().toISOString()};
   if (ref) ref.set(body).catch(() => { $("status").textContent = "請求沒能送出，請直接在聊天跟 Claude 說。"; });
+  if (apps) apps.message(`請幫我找更多看板上「${name}」這類的商品（看板請求記在 boards/${board}/requests/more）。`);
   else $("status").textContent = "這裡沒連上共用資料，請直接在聊天跟 Claude 說想看更多「" + name + "」。";
 }
 
@@ -1016,7 +1038,7 @@ function card(i, big) {
   const url = /^https:\/\//.test(i.url) ? i.url : "#";
   const s = i.sprite;
   const ph = i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy">`
-    : s ? `<div class="sp" role="img" aria-label="" style="background-image:url('${esc(s.src)}');background-size:${s.cols * 100}% ${s.rows * 100}%;background-position:${s.cols > 1 ? (s.cell % s.cols) / (s.cols - 1) * 100 : 0}% ${s.rows > 1 ? Math.floor(s.cell / s.cols) / (s.rows - 1) * 100 : 0}%"></div>`
+    : s ? `<div class="sp" role="img" aria-label="" style="background-image:url('${esc(asset(s.src))}');background-size:${s.cols * 100}% ${s.rows * 100}%;background-position:${s.cols > 1 ? (s.cell % s.cols) / (s.cols - 1) * 100 : 0}% ${s.rows > 1 ? Math.floor(s.cell / s.cols) / (s.rows - 1) * 100 : 0}%"></div>`
     : "<span>沒有圖片</span>";
   const w = whyOf(i.no);
   const chips = [...strs(w && w.ok).map(t => `<span class="ok">✓ ${esc(t)}</span>`), ...strs(w && w.warn).map(t => `<span class="warn">${esc(t)}</span>`),
@@ -1060,6 +1082,7 @@ function setRange(min, max, save, at) {
   pos = at || {a: toPos(price.min || lo), b: toPos(price.max || hi)};
   render();
   if (!save) return;
+  tellModel();
   try { localStorage.setItem("price-" + board, JSON.stringify(price)); } catch {}
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -1097,7 +1120,7 @@ function render() {
   const grid = $("grid");
   if (!list.length) {
     grid.className = "";
-    grid.innerHTML = '<div class="xl-empty"><img src="mascot-sorry.webp" alt="" width="150" height="150"><p>沒有符合的商品，試著打開「篩選與排序」關掉篩選，或放寬價格。</p></div>';
+    grid.innerHTML = `<div class="xl-empty"><img src="${asset("mascot-sorry.webp")}" alt="" width="150" height="150"><p>沒有符合的商品，試著打開「篩選與排序」關掉篩選，或放寬價格。</p></div>`;
   } else if (cat) {
     const g = groups.find(x => x.name === cat) || {name: cat, note: "", words: [], items: []};
     const more = reserveFor(g);
@@ -1108,13 +1131,15 @@ function render() {
       ${g.items.length ? `<div class="grid">${g.items.map(i => card(i)).join("")}</div>` : '<p class="empty">這類沒有符合目前篩選的商品。</p>'}</section>
       ${checking ? `<p class="checking with-xl" role="status">${xl("thinking", 40)}<span>Claude 正在看備用商品的照片，幫它們分類…（${checking.done} / ${checking.total}）</span></p>` : ""}
       ${checkNote ? `<p class="checking">${esc(checkNote)}</p>` : ""}
+      ${apps && unsorted() && !sortAsked[g.name] ? `<div class="ask"><p>這次搜尋還有 ${unsorted()} 件備用商品沒人看過照片，下面只用名稱猜哪些屬於這類。</p><button data-sortask="${esc(g.name)}">請 Claude 看照片分類</button></div>` : ""}
+      ${apps && sortAsked[g.name] ? '<p class="checking">已在聊天裡請 Claude 看照片分類，分好會出現在這裡。</p>' : ""}
       ${more.checked.length ? `<section><div class="sec-h"><h2>更多這類商品（${more.checked.length} 件）</h2></div>
         <p class="more-n">同一次搜尋找到、沒放上看板的商品，Claude 看過照片，確認是這一類。</p>
         <div class="grid">${more.checked.map(i => card(i)).join("")}</div></section>` : ""}
       ${more.guessed.length ? `<section><div class="sec-h"><h2>名稱看起來也像這類（${more.guessed.length} 件）</h2></div>
         <p class="more-n">依名稱比對出來，Claude 還沒看過照片，可能混到別類。</p>
         <div class="grid">${more.guessed.map(i => card(i)).join("")}</div></section>` : ""}
-      <div class="ask"><p>${asked ? "已記下。回到聊天跟 Claude 說一聲（例如「找更多」），Claude 就會專門搜尋這類、看過照片後更新看板。"
+      <div class="ask"><p>${asked && apps ? "已在聊天裡請 Claude 找，找好會做一個新的看板。" : asked ? "已記下。回到聊天跟 Claude 說一聲（例如「找更多」），Claude 就會專門搜尋這類、看過照片後更新看板。"
         : `還想看更多「${esc(g.name)}」？請 Claude 專門搜尋這一類，看過照片後放上看板。`}</p>
         <button data-ask="${esc(g.name)}" ${asked ? "disabled" : ""}>${asked ? "已請 Claude 找" : "請 Claude 找更多這類"}</button></div>`;
   } else if ($("layout").value === "rows" && named) {
@@ -1144,6 +1169,7 @@ function render() {
 
 function savePick(no, state) {
   if (state) picks[no] = state; else delete picks[no];
+  tellModel();
   if (state === "like") { flashBuddy("found", `記下了！你喜歡 ${no} 號，Claude 會看到。`); }
   else if (state === "no") { flashBuddy("happy", `好，${no} 號先收起來。`, 1800); }
   render();
@@ -1158,11 +1184,14 @@ function arrows(strip) {
   w.querySelector(".arrow.r").hidden = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 8;
 }
 
+const sortAsked = {};
+const unsorted = () => items.filter(i => i.group === "more" && !tags[i.no]).length;
+
 function pickCat(name) {
   cat = name;
   render();
   if (name) checkReserve();
-  scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  (apps ? document.body : window).scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
 }
 
 $("dclose").addEventListener("click", () => $("detail").close());
@@ -1209,6 +1238,12 @@ $("grid").addEventListener("scroll", e => { if (e.target.classList && e.target.c
 $("grid").addEventListener("click", e => {
   const c = e.target.closest("button[data-cat]");
   if (c) { pickCat(c.dataset.cat); return; }
+  const sa = e.target.closest("button[data-sortask]");
+  if (sa && apps) {
+    sortAsked[sa.dataset.sortask] = true; render();
+    apps.message(`請用 board_reserve_sheets 看看板 ${board} 備用商品的照片，照看板的分類幫它們分類，用 board_write 寫進 boards/${board}/tags。`);
+    return;
+  }
   const q = e.target.closest("button[data-ask]");
   if (q) { ask(q.dataset.ask); return; }
   const st = e.target.closest("button[data-watch]");
@@ -1239,7 +1274,7 @@ addEventListener("resize", () => { if (hi > lo) drawRange(); });
 
 function connect() {
   const timer = setTimeout(() => { if (!db) $("status").textContent = "還沒連上共用資料：你的選擇先存在這台裝置，Claude 暫時看不到。"; }, 10000);
-  window.claude?.use?.("db").then(d => {
+  (apps ? Promise.resolve(apps.db) : window.claude?.use?.("db"))?.then(d => {
     clearTimeout(timer);
     if (!d) {
       $("status").textContent = "這裡看不到共用資料：你的選擇只存在這台裝置。";
@@ -1256,7 +1291,7 @@ function connect() {
       tagDocs = {}; for (const x of s.docs) { const v = x.data(); if (v && v.no) tagDocs[v.no] = v; }
       mergeTags(); render();
     });
-    window.claude.use("sample").then(s => { sample = s; if (s && cat) checkReserve(); maybeAsk(); }).catch(() => {});
+    if (!apps) window.claude.use("sample").then(s => { sample = s; if (s && cat) checkReserve(); maybeAsk(); }).catch(() => {});
     db.doc(`boards/${board}/prefs/needs`).onSnapshot(s => {
       const v = s.exists ? s.data() : null;
       needs = v && Array.isArray(v.list) ? v.list.filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 20)).slice(0, 12) : [];
@@ -1297,7 +1332,7 @@ function connect() {
   }).catch(() => { clearTimeout(timer); $("status").textContent = "共用資料連線失敗：你的選擇只存在這台裝置。"; });
 }
 
-fetch("items.json").then(r => r.json()).then(d => {
+function start(d) {
   items = d.items || []; board = d.board || "b";
   document.title = "比價看板：" + d.query;
   $("title").textContent = d.query;
@@ -1314,7 +1349,164 @@ fetch("items.json").then(r => r.json()).then(d => {
   }
   render();
   connect();
-}).catch(() => { $("status").textContent = "商品資料讀取失敗。"; });
+}
+
+// Inside an MCP Apps host (ChatGPT, claude.ai) the page talks to the host over postMessage
+// (JSON-RPC, the MCP Apps protocol). It has no files and no database there: it asks the
+// server for the board's items and photos, and keeps picks, needs and the rest as the
+// same documents the artifact database would hold, stored by the server, which the model
+// reads and writes with its own tools. The page polls for the model's writes.
+function bridge() {
+  let seq = 0;
+  const pending = new Map(), handlers = {};
+  addEventListener("message", e => {
+    if (e.source !== window.parent) return;
+    const m = e.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (!m.method && m.id != null && pending.has(m.id)) {
+      const [ok, no] = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.error) no(m.error); else ok(m.result);
+      return;
+    }
+    if (m.method) {
+      if (m.id != null) window.parent.postMessage({jsonrpc: "2.0", id: m.id, result: {}}, "*");
+      for (const f of handlers[m.method] || []) f(m.params || {});
+    }
+  });
+  const req = (method, params, ms = 120000) => new Promise((ok, no) => {
+    const id = ++seq;
+    pending.set(id, [ok, no]);
+    window.parent.postMessage({jsonrpc: "2.0", id, method, params}, "*");
+    if (ms) setTimeout(() => { if (pending.delete(id)) no({code: "timeout", message: method + " timed out"}); }, ms);
+  });
+  const note = (method, params) => window.parent.postMessage({jsonrpc: "2.0", method, params}, "*");
+  const on = (method, f) => (handlers[method] = handlers[method] || []).push(f);
+  return {req, note, on};
+}
+
+async function callTool(rpc, name, args) {
+  const r = await rpc.req("tools/call", {name, arguments: args});
+  const out = (r && r.structuredContent) || {};
+  if (!r || r.isError || out.error) throw new Error(out.error || (r && r.content && r.content[0] && r.content[0].text) || name + " failed");
+  return out;
+}
+
+// A stand-in for the artifact database: doc(path) / collection(path) refs with set,
+// delete and onSnapshot, over the server's documents. Each listener runs only when what
+// it watches changed, since every run redraws the board.
+function serverDb(rpc, boardId, owner) {
+  let docs = {}, version = -1;
+  const subs = [];
+  const docSnap = p => ({exists: p in docs, data: () => docs[p]});
+  const colSnap = p => ({docs: Object.keys(docs).sort()
+    .filter(k => k.startsWith(p + "/") && !k.slice(p.length + 1).includes("/"))
+    .map(k => ({id: k.slice(p.length + 1), data: () => docs[k]}))});
+  const fire = () => {
+    for (const s of subs) {
+      const snap = s.kind === "doc" ? docSnap(s.path) : colSnap(s.path);
+      const key = JSON.stringify(s.kind === "doc" ? (snap.exists ? snap.data() : null) : snap.docs.map(d => [d.id, d.data()]));
+      if (key === s.last) continue;
+      s.last = key;
+      try { s.cb(snap); } catch (e) { console.error(e); }
+    }
+  };
+  let pulling = null;
+  const pull = () => pulling || (pulling = callTool(rpc, "board_page", {board: boardId, op: "sync", owner, since: version})
+    .then(r => { if (r.docs && r.version !== version) { docs = r.docs; version = r.version; fire(); } })
+    .finally(() => { pulling = null; }));
+  const put = (p, data) => {
+    if (data === null) delete docs[p]; else docs[p] = data;
+    fire();
+    return callTool(rpc, "board_page", {board: boardId, op: "put", owner, path: p, data}).then(() => pull().catch(() => {}));
+  };
+  const ref = (path, kind) => ({
+    set: data => put(path, data),
+    delete: () => put(path, null),
+    onSnapshot: cb => { const s = {path, kind, cb, last: undefined}; subs.push(s); fire(); return () => subs.splice(subs.indexOf(s), 1); },
+  });
+  setInterval(() => { if (!document.hidden) pull().catch(() => {}); }, 3000);
+  return pull().then(() => ({doc: p => ref(p, "doc"), collection: p => ref(p, "collection")}));
+}
+
+function ownerId() {
+  try {
+    let id = localStorage.getItem("kuri-owner");
+    if (!id) { id = "o" + crypto.randomUUID().replace(/-/g, ""); localStorage.setItem("kuri-owner", id); }
+    return id;
+  } catch { return "o" + crypto.randomUUID().replace(/-/g, ""); }
+}
+
+let tellTimer = 0;
+// What the user marked, as context for the model's next turn (each call replaces the last).
+function tellModel() {
+  if (!apps) return;
+  clearTimeout(tellTimer);
+  tellTimer = setTimeout(() => {
+    const nos = st => Object.keys(picks).filter(k => picks[k] === st).join("、") || "無";
+    const text = `看板 ${board}（${document.title.replace("比價看板：", "")}）目前：喜歡 ${nos("like")}；不要 ${nos("no")}；` +
+      `需求 ${needs.length ? needs.join("、") : "無"}；價格 ${price.min || price.max ? `${price.min || "不限"}～${price.max || "不限"} 元` : "不限"}。`;
+    apps.rpc.req("ui/update-model-context", {content: [{type: "text", text}]}).catch(() => {});
+  }, 800);
+}
+
+async function startApps() {
+  const rpc = bridge();
+  let result = null, gotResult;
+  const resultIn = new Promise(ok => { gotResult = ok; });
+  rpc.on("ui/notifications/tool-result", r => { result = r; gotResult(r); });
+  const init = await rpc.req("ui/initialize", {appInfo: {name: "kuri-bibi-board", version: "1.0.0"}, appCapabilities: {}, protocolVersion: "2026-01-26"}, 4000);
+  rpc.note("ui/notifications/initialized", {});
+  const ctx = (init && init.hostContext) || {};
+  document.documentElement.classList.add("framed");
+  // Inline, the page asks for a fixed height and scrolls inside it; full screen, the host sizes it.
+  const box = ctx.containerDimensions || {};
+  if (!("height" in box)) rpc.note("ui/notifications/size-changed", {height: Math.min(box.maxHeight || 820, 820)});
+  if ((ctx.availableDisplayModes || []).includes("fullscreen")) {
+    let mode = ctx.displayMode || "inline";
+    const label = () => { $("fullbtn").textContent = mode === "fullscreen" ? "縮小看板" : "放大看板"; };
+    $("fullbtn").hidden = false; label();
+    $("fullbtn").addEventListener("click", () => rpc.req("ui/request-display-mode", {mode: mode === "fullscreen" ? "inline" : "fullscreen"})
+      .then(r => { mode = (r && r.mode) || mode; label(); }).catch(() => {}));
+    rpc.on("ui/notifications/host-context-changed", c => { if (c.displayMode) { mode = c.displayMode; label(); } });
+  }
+  // Links leave the sandbox through the host.
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href^='https://']");
+    if (!a) return;
+    e.preventDefault();
+    rpc.req("ui/open-link", {url: a.href}).catch(() => window.open(a.href, "_blank", "noopener"));
+  }, true);
+  apps = {rpc, message: text => rpc.req("ui/message", {role: "user", content: [{type: "text", text}]}).catch(() => {
+    $("status").textContent = "沒能把請求送進聊天，請直接在聊天裡跟 Claude 說。";
+  })};
+  $("status").textContent = "正在載入看板…";
+  await (result || resultIn);
+  const boardId = result.structuredContent && result.structuredContent.board;
+  if (!boardId) { $("status").textContent = (result.content && result.content[0] && result.content[0].text) || "這次沒有看板。"; return; }
+  const owner = ownerId();
+  const d = await callTool(rpc, "board_page", {board: boardId, op: "items"});
+  apps.db = await serverDb(rpc, boardId, owner);
+  $("status").textContent = "";
+  // Photos arrive one sprite at a time; the board redraws as each lands.
+  const names = [...new Set((d.items || []).map(i => i.sprite && i.sprite.src).filter(Boolean))].sort((a, b) => a.startsWith("more") - b.startsWith("more"));
+  start(d);
+  for (const name of names) {
+    callTool(rpc, "board_page", {board: boardId, op: "image", name}).then(r => {
+      ASSETS[name] = "data:image/jpeg;base64," + r.data;
+      render();
+    }).catch(() => {});
+  }
+}
+
+$("brandimg").src = asset("mascot-happy.webp");
+// Beside an artifact the board's files sit next to the page; inside an MCP App there are
+// none (and the sandbox refuses the fetch), which is how the page tells where it is.
+fetch("items.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start).catch(() => {
+  if (window.parent === window) { $("status").textContent = "商品資料讀取失敗。"; return; }
+  startApps().catch(e => { console.error(e); $("status").textContent = "看板沒能載入：" + ((e && e.message) || e); });
+});
+
 }
 </script>
 </body>
