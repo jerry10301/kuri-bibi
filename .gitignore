@@ -1,0 +1,24 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Boards built while trying the tool locally
+gallery-out/
+*-boards/
+
+# Local settings
+.claude/*
+.vscode/*
+.env
+
+# Virtual environments
+.venv
