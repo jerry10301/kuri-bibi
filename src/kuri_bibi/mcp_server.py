@@ -133,7 +133,7 @@ async def compare_prices(
 
         mode: Which platforms a multi-platform search covers (default: "full")
             "full" = all 15 platforms, ~2s, best price coverage
-            "fast" = the 10 sub-second platforms, ~0.5s, skips pcone/coupang/momo/rakuten/ruten
+            "fast" = the 11 sub-second platforms, ~0.5s, skips pcone/momo/rakuten/ruten
             Ignored when `platform` is set - a named platform is always queried.
     """
     comparison = await service.compare(
@@ -379,7 +379,8 @@ async def browse_products(
       or let them mark 喜歡/不要 on the board.
     - Next rounds: narrow from what they said and liked - a more specific query or
       require_words for the kind, and min_price/max_price around the prices of the items
-      they liked. Filter the current board first (step 6 of the steps in the result) when it already holds
+      they liked. Keep the words that say who it is for (兒童、嬰兒、寶寶、男、女) in every
+      new query: "恐龍小孩衣" narrowed to plain "連身衣" brings back clothes for anyone. Filter the current board first (step 6 of the steps in the result) when it already holds
       enough matches; search again only when it does not.
 
     The result carries the board's summary, its contact sheets and the steps to publish and

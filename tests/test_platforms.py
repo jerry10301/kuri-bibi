@@ -8,8 +8,8 @@ Run with: pytest tests/test_platforms.py -v
 import pytest
 
 from kuri_bibi.platforms import (
-    CoupangPlatform,
     ETMallPlatform,
+    FeebeeCoupangPlatform,
     MomoPlatform,
     PChomePlatform,
     RakutenPlatform,
@@ -94,7 +94,7 @@ class TestCoupang:
     @pytest.mark.asyncio
     async def test_search_basic(self, sample_query: str) -> None:
         """Test basic search returns results."""
-        platform = CoupangPlatform()
+        platform = FeebeeCoupangPlatform()
         products = await platform.search(sample_query, max_results=5)
         assert len(products) > 0
         assert all(p.platform == "coupang" for p in products)
@@ -104,7 +104,7 @@ class TestCoupang:
     @pytest.mark.asyncio
     async def test_search_with_keywords(self) -> None:
         """Test require_words filter works with keyword groups."""
-        platform = CoupangPlatform()
+        platform = FeebeeCoupangPlatform()
         # Test with very specific keyword
         products = await platform.search("Nintendo Switch OLED", max_results=5, require_words=[["Nintendo"], ["Switch"]])
         for p in products:
@@ -115,7 +115,7 @@ class TestCoupang:
     @pytest.mark.asyncio
     async def test_search_with_price_filter(self, sample_query_cheap: str) -> None:
         """Test price filters work."""
-        platform = CoupangPlatform()
+        platform = FeebeeCoupangPlatform()
         max_price = 500
         products = await platform.search(sample_query_cheap, max_results=10, max_price=max_price)
         assert all(p.price <= max_price for p in products)

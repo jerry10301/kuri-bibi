@@ -17,7 +17,9 @@
 
 ## 支援的平台
 
-momo、PChome、Coupang 酷澎、ETMall 東森、Rakuten 樂天、Yahoo購物中心、Yahoo拍賣、Costco、全聯全電商、萬家福、博客來、露天市集、生活市集、松果購物、蝦皮購物（經飛比價格），共 15 個。
+momo、PChome、Coupang 酷澎、ETMall 東森、Rakuten 樂天、Yahoo購物中心、Yahoo拍賣、Costco、全聯全電商、萬家福、博客來、露天市集、生活市集、松果購物、蝦皮購物，共 15 個。
+
+蝦皮、酷澎、博客來的網站會擋程式查詢，這三家改從[飛比價格](https://feebee.com.tw/)收錄的商品讀取，價格是飛比最近一次收錄的，下單前請到賣場確認。
 
 ## 兩個工具
 
@@ -196,7 +198,7 @@ skwicat.com 上的栗比比就是這樣架的：
 | `require_words` | list[list[str]] | None | 名稱必須包含的字。組與組是「而且」，組內是「或」。例：`[["SONY", "索尼"], ["電視", "TV"]]` |
 | `include_auction` | bool | False | 是否包含 Yahoo拍賣與露天的競標商品 |
 | `platform` | str | None | 只查一個平台：pchome、momo、coupang、etmall、rakuten、yahoo_shopping、yahoo_auction、costco、pxbox、uniprosperity、books、ruten、buy123、pcone、shopee |
-| `mode` | str | `"full"` | `full` 查全部 15 個平台，約 2 秒；`fast` 查 10 個快速平台，約 0.5 秒 |
+| `mode` | str | `"full"` | `full` 查全部 15 個平台，約 2 秒；`fast` 查 11 個快速平台，約 0.5 秒 |
 
 **回傳**：TOON 格式（比 JSON 省 token），包含：
 - `main`、`accessories`：主商品與配件，每筆有 `name`、`price`、`url`、`platform`、`image`、`used`
@@ -216,7 +218,7 @@ compare_prices(                                                # (JBL 或 BOSE) 
 )
 ```
 
-> Coupang 等平台有時會混進不相關的便宜商品，用 `require_words` 可以濾掉。全部平台一起查的時間取決於最慢的平台（pcone 約 1.9 秒，是網站本身的速度），要更快請用 `mode="fast"`。
+> 平台有時會混進只沾到邊的商品，用 `require_words` 可以再濾得更嚴。全部平台一起查的時間取決於最慢的平台（pcone 約 1.9 秒，是網站本身的速度），要更快請用 `mode="fast"`。
 
 ### browse_products
 
@@ -277,6 +279,8 @@ uv run mypy src/kuri_bibi/ --ignore-missing-imports
 ## 版本歷史
 
 ### 未發布
+- 🔧 **酷澎、博客來恢復可用**：兩個網站現在都會擋程式查詢（酷澎回「沒有權限存取此頁面」，博客來要求勾選「確認您是人類」），原本的搜尋一直查不到東西。改成和蝦皮一樣從飛比價格讀取，每次約 0.2 秒，酷澎也列入 `fast` 模式
+- 🎯 **只留和搜尋相符的商品**：各平台常塞不相關的商品（搜保溫瓶出現零食），AI 把搜尋縮短時還會撈回不同對象的商品（「恐龍小孩衣」縮成「連身衣」）。現在商品名稱要對上搜尋的每個詞才會列出，「小孩、兒童、寶寶、嬰兒」等視為同一個詞
 - ☁️ **架在網路上**：<https://skwicat.com/kuri-bibi> 提供連接器網址和圖文教學，ChatGPT、claude.ai 加個連接器就能用。服務跑在 Cloud Run 台灣機房，設每月預算上限，超過自動停用帳單；新增 `Dockerfile` 與 `deploy/`
 - 🌐 **網址模式**：`kuri-bibi-mcp --http` 以 Streamable HTTP（`/mcp`）提供服務，給 ChatGPT、claude.ai 網頁版連線；`compare_prices` 標示為唯讀，ChatGPT 不會每次搜尋都要求確認
 - 🪟 **看板改用 MCP Apps**：ChatGPT、claude.ai、Claude Desktop 直接在對話裡顯示看板，不必建立 Artifact；看板資料存在栗比比這邊，AI 用新工具 `board_read`、`board_write` 讀寫，看板每 3 秒同步；你按的喜歡、需求和價格範圍會自動告訴 AI。查評價、備用商品分類、更新松果罐價格改成在聊天裡請 AI 做（新工具 `board_reserve_sheets` 讓 AI 看備用商品照片）。Claude Code 仍用 Artifact 看板
@@ -297,7 +301,7 @@ v0.5.0 及更早的版本是原專案的紀錄，請見 [coseto6125/mcp-taiwan-p
 
 ## 致謝與使用的開源專案
 
-本專案是 [coseto6125/mcp-taiwan-price-compare](https://github.com/coseto6125/mcp-taiwan-price-compare)（MIT 授權，© 2024 coseto6125）的延伸版本。原本 14 個平台的搜尋與比價程式來自原專案；蝦皮（經飛比價格）、主商品／配件分類改善、二手標示、看板與小栗是本專案加上的。
+本專案是 [coseto6125/mcp-taiwan-price-compare](https://github.com/coseto6125/mcp-taiwan-price-compare)（MIT 授權，© 2024 coseto6125）的延伸版本。原本 14 個平台的搜尋與比價程式來自原專案；蝦皮、酷澎、博客來改經飛比價格讀取、商品與搜尋相符檢查、主商品／配件分類改善、二手標示、看板與小栗是本專案加上的。
 
 程式使用的開源套件：
 

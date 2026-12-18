@@ -7,7 +7,7 @@ Run with: pytest tests/test_books.py -v
 
 import pytest
 
-from kuri_bibi.platforms.books import BooksPlatform
+from kuri_bibi.platforms.feebee import FeebeeBooksPlatform as BooksPlatform
 
 # Every test in this module reaches its platform over the network, so a site outage
 # reds it for reasons unrelated to the code. Deselect with `pytest -m "not live"`.

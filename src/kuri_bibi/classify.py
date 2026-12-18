@@ -176,6 +176,47 @@ def device_tokens(query: str) -> tuple[str, ...]:
     return () if searches_for_accessory(query) else query_tokens(query)
 
 
+# Who a product is for, said many ways. Each group folds to one letter before matching, so
+# "小孩衣" finds "兒童上衣" and "嬰兒連身衣" finds "新生兒包屁衣".
+_AUDIENCE = (
+    ("童", re.compile(r"小孩|兒童|孩童|童裝|[小中大]童|寶寶|嬰幼兒|嬰兒|幼兒|新生兒|baby|kids?|童", re.IGNORECASE)),
+    ("女", re.compile(r"女生|女性|女士|女款|女用|女童|女裝|女")),
+    ("男", re.compile(r"男生|男性|男士|男款|男用|男童|男裝|男")),
+)
+_QUERY_PART = re.compile(r"[a-z0-9]+|[\u4e00-\u9fff]")
+
+
+def _fold(text: str) -> str:
+    text = text.lower()
+    for letter, words in _AUDIENCE:
+        text = words.sub(letter, text)
+    return text
+
+
+def matches_query(query: str, name: str) -> bool:
+    """
+    Return whether a listing is about what was searched for.
+
+    Every platform pads its results: a supermarket answers "保溫瓶" with snacks, and
+    "童裝 連身衣" brings back adult clothes that only share 連身衣. A listing has to carry each
+    space-separated term of the query: all of a short term (恐龍), half the characters or
+    words of a longer one, so 保溫杯 still counts for 保溫瓶. A term for 男 or 女 only
+    rules out a listing for the other one, since most bags and bottles name neither.
+    """
+    title = _fold(name)
+    for term in _fold(query).split():
+        if term in {"男", "女"}:
+            other = "女" if term == "男" else "男"
+            if other in title and term not in title:
+                return False
+            continue
+        parts = _QUERY_PART.findall(term)
+        need = len(parts) if len(parts) <= 2 else -(-len(parts) // 2)
+        if sum(part in title for part in parts) < need:
+            return False
+    return True
+
+
 def is_used(name: str) -> bool:
     """Return whether a listing name says it is second-hand or refurbished."""
     return _USED.search(name) is not None

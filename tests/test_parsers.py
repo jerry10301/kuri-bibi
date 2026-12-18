@@ -18,10 +18,8 @@ import pytest
 
 from kuri_bibi.models import Product
 from kuri_bibi.platforms.base import Candidate
-from kuri_bibi.platforms.books import BooksPlatform
-from kuri_bibi.platforms.coupang import CoupangPlatform
 from kuri_bibi.platforms.etmall import ETMallPlatform
-from kuri_bibi.platforms.feebee import FeebeeShopeePlatform
+from kuri_bibi.platforms.feebee import FeebeeBooksPlatform, FeebeeCoupangPlatform, FeebeeShopeePlatform
 from kuri_bibi.platforms.momo import MomoPlatform, _read_page
 from kuri_bibi.platforms.pchome import PChomePlatform
 from kuri_bibi.platforms.pxbox import _PxboxProduct
@@ -37,8 +35,6 @@ FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 
 # platform class, fixture file, how many products the fixture holds
 PARSERS = [
-    (CoupangPlatform, "coupang_search.html", 6),
-    (BooksPlatform, "books_search.html", 6),
     (UniProsperityPlatform, "uniprosperity_search.html", 8),
 ]
 PARSER_IDS = [cls.name for cls, _, _ in PARSERS]
@@ -48,8 +44,6 @@ CLASSES_ONLY = [cls for cls, _, _ in PARSERS]
 # Same pages with one product's name rewritten to hold an escaped quote.
 ESCAPED_QUOTE_FIXTURES = {
     "uniprosperity": "uniprosperity_escaped_quote.html",
-    "books": "books_escaped_quote.html",
-    "coupang": "coupang_escaped_quote.html",
 }
 
 
@@ -186,7 +180,7 @@ def test_pipeline_orders_cheapest_first_regardless_of_input_order() -> None:
         Candidate(id=str(i), name=f"商品{i}", price=price, url=f"https://example.test/{i}")
         for i, price in enumerate([720, 2160, 740, 1080, 1, 1, 1])
     ]
-    products = CoupangPlatform().build(iter(sponsored_first))
+    products = FeebeeCoupangPlatform().build(iter(sponsored_first))
     assert [p.price for p in products] == [1, 1, 1, 720, 740, 1080, 2160]
 
 
@@ -560,3 +554,44 @@ def test_feebee_dedupes_a_listing_shown_on_both_shopee_shelves() -> None:
     doc = {"type": "items", "title": "保溫瓶", "ql": 500, "compare_found_url": "https://x/?url=https%3A%2F%2Fshopee.tw%2Fproduct%2F1%2F22"}
     platform = FeebeeShopeePlatform()
     assert len(platform.build(platform._extract(_feebee_page(doc, {**doc, "type": "items-vip"})))) == 1
+
+
+def test_feebee_reads_coupang_listings() -> None:
+    """Test a Coupang listing keeps its vendorItemId and gets its photo over HTTPS."""
+    found = "https://api.feebee.com.tw/web/compare/found/?url={}&image={}"
+    url = "https%3A%2F%2Fwww.tw.coupang.com%2Fproducts%2F6265%3FitemId%3D6266%26vendorItemId%3D6267"
+    page = _feebee_page(
+        {
+            "type": "items",
+            "title": "保溫瓶 500ml",
+            "ql": 399,
+            "compare_found_url": found.format(url, "http%3A%2F%2Fimg1a.coupangcdn.com%2Fa.jpg"),
+        },
+        {"type": "items", "title": "保溫杯", "ql": 299, "compare_found_url": found.format("https%3A%2F%2Fshopee.tw%2Fproduct%2F1%2F2", "")},
+    )
+    platform = FeebeeCoupangPlatform()
+    products = platform.build(platform._extract(page))
+    assert [(p.name, p.price, p.url) for p in products] == [
+        ("保溫瓶 500ml", 399, "https://www.tw.coupang.com/products/6265?itemId=6266&vendorItemId=6267")
+    ]
+    assert products[0].image == "https://img1a.coupangcdn.com/a.jpg"
+
+
+def test_feebee_reads_books_listings() -> None:
+    """Test a 博客來 listing links straight to its product page."""
+    found = "https://api.feebee.com.tw/web/compare/found/?url={}&image={}"
+    page = _feebee_page(
+        {
+            "type": "items",
+            "title": "哈利•波特與魔法石",
+            "ql": 84,
+            "compare_found_url": found.format(
+                "https%3A%2F%2Fwww.books.com.tw%2Fproducts%2FCN11029380", "https%3A%2F%2Fim1.book.com.tw%2Fa.jpg"
+            ),
+        },
+    )
+    platform = FeebeeBooksPlatform()
+    products = platform.build(platform._extract(page))
+    assert [(p.name, p.price, p.url, p.image) for p in products] == [
+        ("哈利•波特與魔法石", 84, "https://www.books.com.tw/products/CN11029380", "https://im1.book.com.tw/a.jpg")
+    ]

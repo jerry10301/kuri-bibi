@@ -5,14 +5,14 @@ import heapq
 from operator import attrgetter
 from typing import TYPE_CHECKING, Literal
 
-from kuri_bibi.classify import accessory_terms, device_tokens, is_accessory, searched_kinds
+from kuri_bibi.classify import accessory_terms, device_tokens, is_accessory, matches_query, searched_kinds
 from kuri_bibi.models import Comparison, Product, SearchResult
 from kuri_bibi.platforms import (
-    BooksPlatform,
     Buy123Platform,
     CostcoPlatform,
-    CoupangPlatform,
     ETMallPlatform,
+    FeebeeBooksPlatform,
+    FeebeeCoupangPlatform,
     FeebeeShopeePlatform,
     MomoPlatform,
     PChomePlatform,
@@ -66,19 +66,19 @@ class PriceCompareService:
     # Platforms that answer a 100-result query inside 0.5s reliably, measured over
     # randomised interleaved runs across 10 queries: median <= 0.5s and worst case
     # <= 1.2s. The rest are excluded by their own server render time, not by anything
-    # client-side (pcone ~1.9s, coupang ~0.9s, momo ~0.9s, rakuten median 0.59s,
+    # client-side (pcone ~1.9s, momo ~0.9s, rakuten median 0.59s,
     # ruten median 0.57s with an 8s tail). Every platform stays reachable through the
     # single-platform path regardless of which set a fan-out uses.
     FAST_PLATFORMS = frozenset(
-        {"etmall", "pchome", "buy123", "yahoo_auction", "yahoo_shopping", "uniprosperity", "pxbox", "books", "costco", "shopee"}
+        {"etmall", "pchome", "buy123", "yahoo_auction", "yahoo_shopping", "uniprosperity", "pxbox", "books", "costco", "shopee", "coupang"}
     )
 
     def __init__(self) -> None:
         self.platforms: dict[str, BasePlatform] = {
-            "books": BooksPlatform(timeout=self.CLIENT_TIMEOUT),
+            "books": FeebeeBooksPlatform(timeout=self.CLIENT_TIMEOUT),
             "buy123": Buy123Platform(timeout=self.CLIENT_TIMEOUT),
             "costco": CostcoPlatform(timeout=self.CLIENT_TIMEOUT),
-            "coupang": CoupangPlatform(timeout=self.CLIENT_TIMEOUT),
+            "coupang": FeebeeCoupangPlatform(timeout=self.CLIENT_TIMEOUT),
             "etmall": ETMallPlatform(timeout=self.CLIENT_TIMEOUT),
             "momo": MomoPlatform(timeout=self.CLIENT_TIMEOUT),
             "pchome": PChomePlatform(timeout=self.CLIENT_TIMEOUT),
@@ -115,7 +115,7 @@ class PriceCompareService:
             *(asyncio.wait_for(p.search(*args, include_auction=include_auction), self.PLATFORM_TIMEOUT) for p in platforms),
             return_exceptions=True,
         )
-        products = list(flatten(r for r in results if isinstance(r, list)))
+        products = [p for p in flatten(r for r in results if isinstance(r, list)) if matches_query(query, p.name)]
         return SearchResult(query=query, products=products, total_count=len(products))
 
     def _select(self, mode: SearchMode) -> list["BasePlatform"]:
@@ -186,6 +186,7 @@ class PriceCompareService:
             products = await self.platforms[platform].search(
                 query, CLASSIFY_POOL, min_price, max_price, require_words, include_auction=include_auction
             )
+            products = [p for p in products if matches_query(query, p.name)]
         else:
             result = await self.search_all_platforms(query, CLASSIFY_POOL, min_price, max_price, require_words, include_auction, mode)
             products = result.products

@@ -2,7 +2,7 @@
 
 import pytest
 
-from kuri_bibi.classify import accessory_terms, device_tokens, is_accessory, is_used, searched_kinds
+from kuri_bibi.classify import accessory_terms, device_tokens, is_accessory, is_used, matches_query, searched_kinds
 from kuri_bibi.mcp_server import _to_toon
 from kuri_bibi.models import Comparison, Product
 from kuri_bibi.platforms.base import BasePlatform, Candidate
@@ -289,3 +289,53 @@ def test_momo_payload_carries_the_price_range() -> None:
     assert data["priceS"] == "20000"
     assert "priceE" not in data
     assert "priceS" not in MomoPlatform()._build_payload("iPhone 16", 1)["data"]
+
+
+# Real titles each platform returned for these searches.
+@pytest.mark.parametrize(
+    ("query", "name"),
+    [
+        ("恐龍小孩衣", "小男童 恐龍短袖圓領T恤【灰色】7-19碼 RQ POLO小童 春夏童裝 短袖上衣"),
+        ("恐龍小孩衣", "JOYBABY 童裝 恐龍深黃款棉質短袖包屁衣 短袖嬰兒服 童衣 連身衣"),
+        ("童裝 連身衣", "JOYBABY 春夏童裝 短袖包屁衣 卡通肩扣薄款連身衣 深藍恐龍"),
+        ("嬰兒連身衣", "Mesenfants 【2入】日系空氣棉包屁衣 新生兒純棉連身衣 春秋冬款斜開式長袖睡衣"),
+        ("保溫瓶", "【NON-BRAND】316不鏽鋼動物派對保溫杯520ml(1個)"),
+        ("AirPods Pro", "Apple AirPods Pro 3 主動降噪"),
+        ("女生 後背包", "Ucon Acrobatics Hajo Medium Phantom 後背包M (銀河灰)"),
+        ("iPhone 16 手機殼", "iPhone16 透明防摔手機殼"),
+    ],
+)
+def test_listings_about_the_query_match(query: str, name: str) -> None:
+    """Test near matches stay: 保溫杯 for 保溫瓶, 新生兒 for 嬰兒, a bag that names no gender."""
+    assert matches_query(query, name)
+
+
+@pytest.mark.parametrize(
+    ("query", "name"),
+    [
+        ("童裝 連身衣", "Celia 摟空吊帶開襠連體網衣連身絲網襪性感情趣內睡衣 2082"),
+        ("童裝 連身衣", "大尺碼冰絲凍感寬鬆居家外出上衣連身裙 /M-XL /透氣舒適親膚"),
+        ("恐龍 連身衣", "Gaoria心跳之夜連身吊帶蕾絲鏤空 情趣睡衣"),
+        ("恐龍小孩衣", "丹尼船長 X 蜜蜂工坊聯名 米米花 嚴選龍眼蜂蜜味 60公克 X 10包"),
+        ("恐龍小孩衣", "問號旋轉無痕防滑衣架 曬衣架 晾衣架 掛衣架 吊衣架 收納衣櫃"),
+        ("保溫瓶", "MY MOTTO 提拉米蘇風味威化餅 30公克 X 20包"),
+        ("AirPods Pro", "Apple AirPods 5 MKFT4TA/A 藍芽耳機 (配備無線充電盒)"),
+        ("女生 後背包", "男款 商務後背包 15.6吋"),
+    ],
+)
+def test_listings_off_the_query_do_not_match(query: str, name: str) -> None:
+    """Test padding is dropped: snacks for 保溫瓶, lingerie for 童裝 連身衣, AirPods 5 for Pro."""
+    assert not matches_query(query, name)
+
+
+@pytest.mark.asyncio
+async def test_compare_drops_listings_off_the_query() -> None:
+    """Test a platform's padding does not reach the results."""
+    candidates = [
+        Candidate(id="b", name="膳魔師 真空保溫瓶 500ml", price=590, url="https://x/b"),
+        Candidate(id="s", name="義美 巧克力酥片 35公克 X 28入", price=199, url="https://x/s"),
+    ]
+    service = PriceCompareService()
+    service.platforms = {"fake": _FakePlatform(candidates)}
+    result = await service.compare("保溫瓶", top_n=10, accessory_n=10, mode="full")
+    assert [p.name for p in result.main + result.accessories] == ["膳魔師 真空保溫瓶 500ml"]

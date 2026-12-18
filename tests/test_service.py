@@ -79,7 +79,7 @@ class TestPriceCompareService:
         """Test the fast set omits the platforms measured above the 0.5s budget."""
         service = PriceCompareService()
         assert set(service.platforms) >= service.FAST_PLATFORMS
-        assert service.FAST_PLATFORMS.isdisjoint({"pcone", "coupang", "momo", "rakuten", "ruten"})
+        assert service.FAST_PLATFORMS.isdisjoint({"pcone", "momo", "rakuten", "ruten"})
 
     @pytest.mark.asyncio
     async def test_named_platform_reachable_regardless_of_mode(self) -> None:
