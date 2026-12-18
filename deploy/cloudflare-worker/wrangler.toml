@@ -1,0 +1,9 @@
+name = "kuri-bibi-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "skwicat.com/kuri-bibi*", zone_name = "skwicat.com" }]
+rules = [
+  { type = "Text", globs = ["**/*.html"], fallthrough = true },
+  { type = "Data", globs = ["**/*.webp"], fallthrough = true },
+]

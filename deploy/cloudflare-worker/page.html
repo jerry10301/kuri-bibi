@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>栗比比 Kuri Bibi｜台灣購物比價，加到 ChatGPT、Claude</title>
+<meta name="description" content="栗比比是台灣 15 個購物平台的比價工具，加到 ChatGPT 或 Claude 就能直接問價格、用照片看板一起挑商品。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ef,#1d1712);--card:light-dark(#fff,#2a211b);--ink:light-dark(#4a3428,#f4e9df);--mute:light-dark(#7a6552,#bba898);--line:light-dark(#efe2d0,#3d3128);--price:light-dark(#c25a1c,#f39a62);--mint:light-dark(#23805f,#5fc79d);--ok-bg:light-dark(#e4f4ec,#1f3a2f);--ok-ink:light-dark(#1f5c45,#a8e2c6);--warn-bg:light-dark(#fdebdd,#4a2a17);--warn-ink:light-dark(#9a4210,#f7c29b)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Chiron GoRound TC","Noto Sans TC",system-ui,sans-serif}
+a{color:var(--mint)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:32px 20px 56px}
+header{display:flex;gap:18px;align-items:center;margin-bottom:8px}
+header img{width:96px;height:96px;flex:none}
+h1{font-size:34px;line-height:1.2;margin:0;font-weight:900}
+h1 small{display:block;font-size:16px;font-weight:500;color:var(--mute);margin-top:6px}
+.lead{font-size:18px;margin:18px 0 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin:0 0 20px}
+h2{font-size:22px;margin:0 0 12px}
+h3{font-size:18px;margin:22px 0 6px}
+.url{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg);border:2px dashed var(--line);border-radius:14px;padding:12px 14px}
+.url code{font:600 17px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;flex:1 1 280px}
+.btn{border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;background:var(--mint);color:#fff;cursor:pointer;min-height:44px}
+.btn[data-done]{background:var(--ink);color:var(--bg)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.tabs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ol{padding-left:1.4em;margin:8px 0}
+ol li{margin:6px 0}
+.steps li{margin:0 0 18px}
+.shot{display:block;max-width:100%;height:auto;margin:10px 0 0;border:1px solid var(--line);border-radius:12px;background:#fff}
+.ui{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap;font-weight:700}
+.note{background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:10px 14px;font-size:15px;margin:12px 0 0}
+.ok{background:var(--ok-bg);color:var(--ok-ink);border-radius:12px;padding:10px 14px;font-size:15px;margin:12px 0 0}
+.ask{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.ask li{background:var(--bg);border-radius:12px;padding:10px 14px;border-left:4px solid var(--price)}
+.ask b{color:var(--price)}
+.faq dt{font-weight:700;margin-top:14px}
+.faq dd{margin:4px 0 0;color:var(--mute)}
+footer{color:var(--mute);font-size:14px;text-align:center;margin-top:28px}
+@media (max-width:560px){h1{font-size:28px}header img{width:72px;height:72px}.card{padding:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="/kuri-bibi/xiaoli.webp" alt="栗比比的吉祥物小松鼠「小栗」" width="96" height="96">
+  <h1>栗比比 Kuri Bibi<small>台灣 15 個購物平台，一次比價</small></h1>
+</header>
+<p class="lead">把栗比比加到 ChatGPT 或 Claude，就能直接問「AirPods Pro 哪裡最便宜」。momo、PChome、蝦皮、Yahoo、全聯、Costco 等平台的價格會一起列出來。挑外型的東西，還能開一個照片看板跟 AI 一起挑。</p>
+
+<section class="card" aria-labelledby="h-url">
+  <h2 id="h-url">連接器網址</h2>
+  <div class="url"><code id="url">https://skwicat.com/kuri-bibi/mcp</code><button class="btn" id="copy" type="button">複製網址</button></div>
+  <p class="ok">免費、不用註冊。不用登入，也不會碰到你的帳號或檔案，只會查公開的商品價格。</p>
+</section>
+
+<section class="card" aria-labelledby="h-add">
+  <h2 id="h-add">怎麼加</h2>
+  <div class="tabs" role="tablist" aria-label="選擇你用的 AI">
+    <button role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true">Claude</button>
+    <button role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" tabindex="-1">ChatGPT</button>
+    <button role="tab" id="t-code" aria-controls="p-code" aria-selected="false" tabindex="-1">Claude Code</button>
+  </div>
+
+  <div role="tabpanel" id="p-claude" aria-labelledby="t-claude">
+    <p>claude.ai 網頁版、Claude Desktop 和手機 App 共用同一份設定，在網頁版加一次就好。</p>
+    <ol class="steps">
+      <li>打開 <a href="https://claude.ai/plugins" target="_blank" rel="noopener">claude.ai 的外掛程式頁</a>（左側選單 <span class="ui">外掛程式</span>），按右上角黑色的 <span class="ui">新增 ▾</span>，選新增自訂連接器。</li>
+      <li><span class="ui">伺服器 URL</span> 貼上上面複製的連接器網址，按 <span class="ui">繼續</span>。
+        <img class="shot" src="/kuri-bibi/shots/claude-2-url.webp" alt="新增自訂連接器視窗，填好伺服器網址" width="414" height="226" loading="lazy"></li>
+      <li><span class="ui">名稱</span> 預設會是「Skwicat MCP」，改成「栗比比」。<span class="ui">登入方式</span> 維持 <span class="ui">無需登入</span>，按 <span class="ui">新增</span>。
+        <img class="shot" src="/kuri-bibi/shots/claude-3-name.webp" alt="名稱改成栗比比，登入方式無需登入" width="414" height="184" loading="lazy"></li>
+      <li>看到「已連接至 栗比比」就加好了。按右上角的 <span class="ui">在對話中試用</span> 開新對話。
+        <img class="shot" src="/kuri-bibi/shots/claude-4-added.webp" alt="栗比比已連接" width="610" height="210" loading="lazy"></li>
+      <li>打你想買的東西，送出。第一次用時 Claude 可能會問能不能使用栗比比的工具，選允許。
+        <img class="shot" src="/kuri-bibi/shots/claude-5-ask.webp" alt="輸入框：我想買保溫瓶，幫我做個看板挑" width="386" height="68" loading="lazy"></li>
+      <li>照片看板會出現在對話裡，按喜歡、不要，Claude 都看得到。
+        <img class="shot" src="/kuri-bibi/shots/claude-6-board.webp" alt="claude.ai 對話裡的保溫瓶照片看板" width="434" height="592" loading="lazy"></li>
+      <li>按了喜歡之後直接問，Claude 會回答你選了哪一件。
+        <img class="shot" src="/kuri-bibi/shots/claude-7-like.webp" alt="Claude 回答看板上按了喜歡的是第 5 號" width="434" height="214" loading="lazy"></li>
+    </ol>
+    <p class="note">免費方案可以加 1 個自訂連接器。Team、Enterprise 方案要由組織的擁有者在管理設定裡加。</p>
+  </div>
+
+  <div role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" hidden>
+    <ol class="steps">
+      <li>打開 <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">ChatGPT 的外掛程式頁</a>（左側選單 <span class="ui">外掛程式</span>），按右上角的 <span class="ui">新增</span> → <span class="ui">新增自訂 MCP 伺服器</span>。
+        <img class="shot" src="/kuri-bibi/shots/chatgpt-1-menu.webp" alt="新增選單裡的「新增自訂 MCP 伺服器」" width="343" height="155" loading="lazy"></li>
+      <li>名稱填「栗比比」，伺服器 URL 貼上上面複製的連接器網址。<span class="ui">身分驗證</span> 改成 <span class="ui">無需身分驗證</span>，勾選「我已瞭解並希望繼續」，按 <span class="ui">建立為外掛程式</span>。
+        <img class="shot" src="/kuri-bibi/shots/chatgpt-2-form.webp" alt="填好的新增自訂 MCP 伺服器表單" width="482" height="518" loading="lazy"></li>
+      <li>按 <span class="ui">連接 栗比比</span>。
+        <img class="shot" src="/kuri-bibi/shots/chatgpt-3-connect.webp" alt="連接栗比比的視窗" width="490" height="441" loading="lazy"></li>
+      <li>開新對話，輸入 <span class="ui">@栗</span>，選「栗比比」。
+        <img class="shot" src="/kuri-bibi/shots/chatgpt-4-mention.webp" alt="輸入 @栗 後出現栗比比" width="637" height="114" loading="lazy"></li>
+      <li>接著打你想買的東西，送出。
+        <img class="shot" src="/kuri-bibi/shots/chatgpt-5-ask.webp" alt="@栗比比 我想買保溫瓶，幫我做個看板挑" width="637" height="114" loading="lazy"></li>
+      <li>照片看板會出現在對話裡。
+        <img class="shot" src="/kuri-bibi/shots/chatgpt-6-board.webp" alt="ChatGPT 對話裡的保溫瓶照片看板" width="637" height="694" loading="lazy"></li>
+      <li>按了喜歡之後直接問，ChatGPT 會回答你選了哪一件。
+        <img class="shot" src="/kuri-bibi/shots/chatgpt-7-like.webp" alt="ChatGPT 回答看板上按了喜歡的是第 6 號" width="637" height="327" loading="lazy"></li>
+    </ol>
+    <p class="ok">實測過：ChatGPT 免費帳號的網頁版就能加，照片看板也會顯示在對話裡。</p>
+  </div>
+
+  <div role="tabpanel" id="p-code" aria-labelledby="t-code" hidden>
+    <p>在終端機貼上這一行就好：</p>
+    <div class="url"><code id="cmd">claude mcp add --transport http kuri-bibi https://skwicat.com/kuri-bibi/mcp</code><button class="btn" id="copycmd" type="button">複製指令</button></div>
+    <p class="note">Claude Code 不會在對話裡顯示照片看板，比價照常可以用。</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-use">
+  <h2 id="h-use">加好之後可以這樣問</h2>
+  <ul class="ask">
+    <li><b>比價</b>　「幫我比價 AirPods Pro 2」</li>
+    <li><b>設條件</b>　「3 萬以下的 65 吋電視，不要二手」</li>
+    <li><b>看圖一起挑</b>　「我想買保溫瓶，做個看板給我挑」</li>
+  </ul>
+  <h3>照片看板</h3>
+  <p>看板會直接出現在對話裡：商品照片附編號，AI 先幫你分好類。你按喜歡、加需求，AI 都看得到；想看大一點就按 <span class="ui">放大看板</span>。點商品可以請 AI 上網查評價；想買但還沒決定的，收進「松果罐」。</p>
+</section>
+
+<section class="card" aria-labelledby="h-faq">
+  <h2 id="h-faq">常見問題</h2>
+  <dl class="faq">
+    <dt>要錢嗎？</dt>
+    <dd>栗比比免費。回答你的是你自己的 ChatGPT 或 Claude，用的是你帳號原本的額度。</dd>
+    <dt>會存我的資料嗎？</dt>
+    <dd>只存看板上的購物內容：商品、AI 的分類，還有你按的喜歡。看板 7 天後自動刪除。松果罐用存在你瀏覽器裡的隨機編號區分，不對應任何身分。</dd>
+    <dt>價格準嗎？</dt>
+    <dd>都是當下從各平台查到的公開價格。下單前請點進商品頁確認，特價和運費以賣場為準。</dd>
+    <dt>哪些平台？</dt>
+    <dd>momo、PChome、蝦皮（經飛比價格）、酷澎、東森、樂天、Yahoo 購物、Yahoo 拍賣、Costco、全聯、萬家福、博客來、露天、生活市集、松果。</dd>
+  </dl>
+</section>
+
+<footer>栗比比延伸自開源專案 <a href="https://github.com/coseto6125/mcp-taiwan-price-compare" target="_blank" rel="noopener">mcp-taiwan-price-compare</a>（MIT 授權）。</footer>
+</div>
+<script>
+for (const [btn, src] of [["copy", "url"], ["copycmd", "cmd"]]) {
+  const b = document.getElementById(btn), label = b.textContent, el = document.getElementById(src);
+  b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(el.textContent); }
+    catch { const r = document.createRange(); r.selectNodeContents(el); getSelection().removeAllRanges(); getSelection().addRange(r); }
+    b.textContent = "已複製"; b.dataset.done = "";
+    setTimeout(() => { b.textContent = label; delete b.dataset.done; }, 2000);
+  });
+}
+const tabs = [...document.querySelectorAll("[role=tab]")];
+function pick(tab) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  }
+  tab.focus();
+}
+for (const t of tabs) {
+  t.addEventListener("click", () => pick(t));
+  t.addEventListener("keydown", e => {
+    const i = tabs.indexOf(t);
+    if (e.key === "ArrowRight") pick(tabs[(i + 1) % tabs.length]);
+    if (e.key === "ArrowLeft") pick(tabs[(i - 1 + tabs.length) % tabs.length]);
+  });
+}
+if (/chatgpt/i.test(location.hash)) pick(document.getElementById("t-chatgpt"));
+if (/code/i.test(location.hash)) pick(document.getElementById("t-code"));
+</script>
+</body>
+</html>
