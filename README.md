@@ -182,27 +182,6 @@ uv run mypy src/kuri_bibi/ --ignore-missing-imports
 - 程式在 `src/kuri_bibi/`：`platforms/` 是各平台的搜尋，`service.py` 負責同時查詢與合併，`classify.py` 分主商品與配件，`gallery.py` 和 `gallery_page.html` 是看板，`mcp_server.py` 是 MCP 工具。
 - 新增平台時，繼承 `BasePlatform`，實作 `_fetch`（連網）和 `_extract`（解析），去重、價格範圍、排序由共用流程處理。
 
-## 致謝與使用的開源專案
-
-本專案是 [coseto6125/mcp-taiwan-price-compare](https://github.com/coseto6125/mcp-taiwan-price-compare)（MIT 授權，© 2024 coseto6125）的延伸版本。原本 14 個平台的搜尋與比價程式來自原專案；蝦皮（經飛比價格）、主商品／配件分類改善、二手標示、看板與小栗是本專案加上的。
-
-程式使用的開源套件：
-
-| 套件 | 用途 | 授權 |
-|------|------|------|
-| [FastMCP](https://github.com/PrefectHQ/fastmcp) | MCP 伺服器框架 | Apache-2.0 |
-| [never_primp](https://github.com/Neverland/never_primp) | 模擬瀏覽器的連線，抓取各購物網站 | MIT |
-| [msgspec](https://github.com/jcrist/msgspec) | 快速解析網站回傳的 JSON | BSD-3-Clause |
-| [etoon](https://github.com/coseto6125/etoon) | TOON 格式輸出，減少 token 用量 | Apache-2.0 |
-| [Pillow](https://github.com/python-pillow/Pillow) | 看板的商品縮圖、拼圖與吉祥物圖檔 | MIT-CMU |
-
-開發工具：[pytest](https://github.com/pytest-dev/pytest)、[Ruff](https://github.com/astral-sh/ruff)、[mypy](https://github.com/python/mypy)、[tiktoken](https://github.com/openai/tiktoken)，皆為 MIT 授權。
-
-其他素材：
-- 字體：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)（SIL Open Font License），由 Google Fonts 提供。
-- 吉祥物「小栗」：本專案原創角色。插畫由 Google Gemini（Antigravity CLI）依角色設定生成，再去背、裁切成看板用的圖檔。
-- 商品價格與圖片來自各購物網站，版權屬於各網站與賣家。
-
 ## 授權
 
 [MIT](LICENSE)。依授權保留原作者 coseto6125 的版權聲明。
@@ -227,64 +206,25 @@ uv run mypy src/kuri_bibi/ --ignore-missing-imports
 - 💰 **價格範圍交給網站處理**：momo、ETMall、樂天、萬家福直接用 `min_price`／`max_price` 向網站查詢，設定最低價後找得到更多正品
 - ⌨️ **CLI 補齊參數**：`--require`、`--platform`、`--fast`、`--auction`、`--accessories`
 
-### v0.5.0 (2026-08-03)
-- 🏗️ **架構深化**：`BasePlatform` 由純介面宣告改為承載共用管線（去重、價格轉型、價格上下界、關鍵字分組、排序、截斷）。各平台只需實作 `_fetch`（連網）與 `_extract`（純函式），規則無法在平台間漂移
-- 🐛 **ETMall 靜默失效**：`PageSize` 超過約 45 會回 400，而 service 固定傳 100，等於該平台在每次全平台搜尋都回 0 筆。改為分頁抓取後恢復
-- 🐛 **排序宣稱不可信**：Coupang 的 `salePriceAsc`（實測 16 處逆序）與 Rakuten 的 `LowestPrice`（前 5 筆為贊助排序 720/2160/740/1080/1160）都不是真正升冪。改為一律由管線排序，`ordered_by_price` 這個會出錯的宣告直接移除
-- 🧹 **依平台的基礎過濾**：各站以自身的資料特性排除「不是該商品售價」的刊登
-  - Rakuten／Yahoo拍賣：站方回報價格區間者為多規格賣場的地板價（Rakuten 咖啡查詢中 47/100 是多規格，一個 $1~$140 的咖啡紙杯賣場會以 $1 排在最前）。實測 206 筆區間刊登的價差分佈在 6 倍與 10 倍之間有明顯谷底，超過 8 倍者排除。Yahoo購物中心沒有回報區間的欄位，不適用此規則
-  - PChome：`【加價購】` 無法單獨購買
-  - Yahoo拍賣：【徵】／求購／收購中（買方刊登）、請勿下標等佔位刊登、訂金專區、一元起標、滿額贈。比對的是交易意圖用語而非主題字，因此「維修工具」「訂製印章」這類以用途命名的正常商品會保留（早期版本比對裸的維修／訂製／客製化，60 筆結果丟掉 49 筆）
-  - 仍會保留的是關鍵字灌水造成的偶然命中（例如 $1 髮圈因有「咖啡色」選項而命中「咖啡」），那屬相關性問題，請用 `require_words` 過濾
-- 🐛 **ETMall 與 PChome 缺少去重**：其餘 12 個平台都有，這兩個沒有，共用管線一併補上
-- 🐛 **分頁的 all-or-nothing 讓 ETMall 常態消音**：任一頁失敗就丟棄整組結果，實測 8 次搜尋有 3 次因此完全無結果，而每一次重試都會成功。改為逐頁重試，但仍拒絕有破洞的結果集（缺的若是第一頁，回的甚至不是站方最便宜的那批）
-- 🐛 **商品名含跳脫引號被截斷**：先對整頁 unescape 再比對，`&quot;` 會變成裸引號提前關掉屬性比對，`SONY 27&quot;LCD` 只解析出 `SONY 27`。改為只對捕獲值做 unescape，並加上三個平台的跳脫引號 fixture 釘住
-- 🛒 **平台擴充**：7 → 14 個平台，新增 Costco、全聯全電商、萬家福、博客來、露天市集、生活市集、松果購物，各附完整整合測試
-- 🐛 **Coupang 修復**：該站改版為 Next.js 後舊選擇器全數失效、靜默回傳 0 筆。改以 CSS Module 前綴比對，並將已失效的 `sorter=LOWEST_PRICE_ASC` 換成 `salePriceAsc` 恢復低價優先
-- ⚡ **`mode` 參數**：`full`（預設，14 平台，約 2.1 秒）／`fast`（9 個次秒級平台，約 0.5 秒）。指定 `platform` 時不受影響，慢平台一律可查
-- 🔬 **離線解析測試**：新增 `tests/fixtures/` 與 `tests/test_parsers.py`，解析回歸不再需要真實網路才驗得出來（70 個測試、約 1.2 秒）。另附 `tests/fixtures/regenerate.py` 一次重抓全部 17 個 fixture，寫入前先用測試同一套 parser 讀回來，解析結果比現有 fixture 差就拒寫
-- 🔧 **CI**：移除無 cp313 wheel 的 `regex-rs`（改用 stdlib `re`，實測快 2.4 倍）、平台矩陣補齊至 14 個、連網測試以 `live` marker 與離線測試分層（單一站台掛掉只紅該平台），發版流程加上閘門，版本號與測試未過不會上傳
-- 🚀 **效能**：pcone 改用持久連線（2.42 → 2.00 秒）、rakuten 修正結果數上限（原本寫死只回 60 筆）、service 層加上單平台 3 秒上限
+v0.5.0 及更早的版本是原專案的紀錄，請見 [coseto6125/mcp-taiwan-price-compare](https://github.com/coseto6125/mcp-taiwan-price-compare)。
 
-### v0.4.0 (2026-05-13)
-- 📦 **CLI 全域指令**：新增 `price-compare` 與 `price-compare-mcp` 進入點
-- ⬆️ **依賴升級**
+## 致謝與使用的開源專案
 
-### v0.3.3 (2025-12-08)
-- 🔄 **工具統一**：合併 `compare_prices` 和 `search_platform` 為單一工具
-  - `platform=None`（預設）：搜尋所有 14 平台
-  - `platform="momo"` 等：搜尋指定單一平台
-- 📝 **Prompt 強化**：優化 MCP 工具描述，讓 LLM 更容易理解使用方式
+本專案是 [coseto6125/mcp-taiwan-price-compare](https://github.com/coseto6125/mcp-taiwan-price-compare)（MIT 授權，© 2024 coseto6125）的延伸版本。原本 14 個平台的搜尋與比價程式來自原專案；蝦皮（經飛比價格）、主商品／配件分類改善、二手標示、看板與小栗是本專案加上的。
 
-### v0.3.2 (2025-12-08)
-- 🚀 **搜尋優化**：動態調整搜尋量，根據 `require_words` 過濾條件自動增加搜尋範圍
-- 🎯 **結果完整性**：確保過濾品牌/型號時不漏掉最低價商品
-- 📝 **Prompt 強化**：改進工具描述，明確標示 ✅ 正確用法和 ❌ 錯誤用法
+程式使用的開源套件：
 
-### v0.3.1 (2025-12-08)
-- 🐛 **Bug 修復**：修正 Yahoo 拍賣價格解析問題
-- 📝 **文件更新**：完善 README 和 API 文件
+| 套件 | 用途 | 授權 |
+|------|------|------|
+| [FastMCP](https://github.com/PrefectHQ/fastmcp) | MCP 伺服器框架 | Apache-2.0 |
+| [never_primp](https://github.com/Neverland/never_primp) | 模擬瀏覽器的連線，抓取各購物網站 | MIT |
+| [msgspec](https://github.com/jcrist/msgspec) | 快速解析網站回傳的 JSON | BSD-3-Clause |
+| [etoon](https://github.com/coseto6125/etoon) | TOON 格式輸出，減少 token 用量 | Apache-2.0 |
+| [Pillow](https://github.com/python-pillow/Pillow) | 看板的商品縮圖、拼圖與吉祥物圖檔 | MIT-CMU |
 
-### v0.3.0 (2025-12-08)
-- ✨ **重大重構**：大規模架構重構，優化平台搜尋效率
-- 🔄 **參數優化**：
-  - 重命名 `coupang_keywords` → `require_words`（支援多平台）
-  - 新增關鍵字分組邏輯（組間 AND、組內 OR）
-  - 新增 `include_auction` 參數支援 Yahoo 拍賣競標商品
-- 🚀 **性能改進**：
-  - 使用 TOON 格式壓縮回應，降低 LLM token 消耗 ~30%
-  - 優化平台架構，改進並發搜尋效率
-- 🧪 **完整測試**：新增 CI/CD pipeline 和全平台測試覆蓋
-- 📦 **依賴更新**：新增 `toon_format` 用於結果序列化
+開發工具：[pytest](https://github.com/pytest-dev/pytest)、[Ruff](https://github.com/astral-sh/ruff)、[mypy](https://github.com/python/mypy)，皆為 MIT 授權。
 
-### v0.2.1 (2025-12-07)
-- ✨ 更新 momo 和 rakuten 平台的 GraphQL 實現
-- 📝 新增 yahoo 購物中心規劃文檔
-- 🔧 優化 coupang 平台實現
-
-### v0.2.0
-- 新增多個電商平台支持
-- 初版功能完善
-
-### v0.1.0
-- 項目初始版本
+其他素材：
+- 字體：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)（SIL Open Font License），由 Google Fonts 提供。
+- 吉祥物「小栗」：本專案原創角色。插畫由 Google Gemini（Antigravity CLI）依角色設定生成，再去背、裁切成看板用的圖檔。
+- 商品價格與圖片來自各購物網站，版權屬於各網站與賣家。

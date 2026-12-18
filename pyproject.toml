@@ -33,7 +33,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-  "tiktoken>=0.7.0",
   "pytest>=8.0.0",
   "pytest-asyncio>=0.24.0",
   "mypy>=1.0.0",
@@ -83,11 +82,6 @@ exclude = [
   "build",
   "dist",
   "node_modules",
-  "mypy.ini",
-  "docs/",
-  "examples/",
-  "streamlit",
-  "starlette_app.py"
 ]
 
 # ----------------------------------------
@@ -192,20 +186,10 @@ dummy-variable-rgx = "^(_.*|dummy)$" # 允許特定形式的未使用變數命�
   "DTZ001"
 ] # 測試目錄忽略公用模組與類別缺少 docstring
 "test_*.py" = ["S101", "PT018"] # 測試檔案允許使用 assert，並保留複合條件
-"validation_utils.py" = [
-  "S101",
-  "PT018"
-] # 測試檔案允許使用 assert，並保留複合條件
-"api_test_model.py" = [
-  "N815"
-] # 忽略 api_test_model.py 中的 N815 錯誤（不符合命名規則）
 
 # ----------------------------------------
 # plugins 與 sub-tools 設定
 # ----------------------------------------
-[tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path"]
-
 [tool.ruff.lint.mccabe]
 max-complexity = 12 # 限制函式圈複雜度
 
