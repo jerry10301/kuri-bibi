@@ -170,7 +170,7 @@ def main() -> None:
         help="商品名稱必須包含的字，逗號分隔表示「其一即可」；可重複使用，每組都要符合。例：-r SONY,索尼 -r 電視",
     )
     parser.add_argument("-p", "--platform", choices=sorted(PLATFORM_NAMES), help="只查單一平台")
-    parser.add_argument("--fast", action="store_true", help="快速模式：只查回應較快的 10 個平台")
+    parser.add_argument("--fast", action="store_true", help="快速模式：只查回應較快的 11 個平台")
     parser.add_argument("--auction", action="store_true", help="包含 Yahoo拍賣與露天的競標商品")
     parser.add_argument(
         "--html",

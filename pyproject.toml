@@ -1,6 +1,6 @@
 [project]
 name = "kuri-bibi"
-version = "0.5.0"
+version = "0.6.0"
 description = "Kuri Bibi: a Taiwan shopping buddy for Claude. MCP server that compares prices across 15 Taiwan e-commerce platforms and builds a photo board to choose products together with the mascot Kuri"
 readme = "README.md"
 license = "MIT"
