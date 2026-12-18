@@ -6,10 +6,12 @@
 
 ---
 
-栗比比是一個 [MCP](https://modelcontextprotocol.io/) 伺服器。裝進 Claude（或其他支援 MCP 的 AI 助理）之後，你可以：
+栗比比是一個 [MCP](https://modelcontextprotocol.io/) 伺服器。加進 ChatGPT、Claude（或其他支援 MCP 的 AI 助理）之後，你可以：
 
 - **用一句話比價**：「幫我找 AirPods Pro 最便宜的」，它會同時查 15 個台灣購物網站，把主商品和配件分開列出。
-- **看照片一起挑**：「我想買保溫瓶」，它會在聊天視窗旁邊做出一個商品照片看板。吉祥物小松鼠「小栗」先問你一題，Claude 按類別整理商品、挑出推薦並寫上理由，你在看板上按喜歡或收藏，Claude 都看得到。
+- **看照片一起挑**：「我想買保溫瓶」，它會在對話裡做出一個商品照片看板。吉祥物小松鼠「小栗」先問你一題，Claude 按類別整理商品、挑出推薦並寫上理由，你在看板上按喜歡或收藏，Claude 都看得到。
+
+**不用安裝，馬上試**：到 <https://skwicat.com/kuri-bibi> 照著把連接器加進 ChatGPT 或 claude.ai 就能用。
 
 > 本專案以 [coseto6125/mcp-taiwan-price-compare](https://github.com/coseto6125/mcp-taiwan-price-compare)（MIT 授權）為基礎延伸開發，詳見[致謝與使用的開源專案](#致謝與使用的開源專案)。
 
@@ -72,6 +74,12 @@ uv sync
 claude mcp add kuri-bibi -- uv run --directory /path/to/kuri-bibi kuri-bibi-mcp
 ```
 
+不想下載專案的話，也可以直接連網路上的栗比比（見[在 ChatGPT、claude.ai 使用](#在-chatgptclaudeai-使用不用安裝)）：
+
+```bash
+claude mcp add --transport http kuri-bibi https://skwicat.com/kuri-bibi/mcp
+```
+
 ### Claude Desktop
 
 編輯設定檔：
@@ -103,25 +111,58 @@ Perplexity（macOS 桌面版）：Settings → Connectors → Add Connector → 
 
 > 從原專案升級：舊指令 `price-compare-mcp`、`price-compare` 仍然可以用，原本的設定不用改。
 
-## 在 ChatGPT、claude.ai 網頁版使用
+## 在 ChatGPT、claude.ai 使用（不用安裝）
 
-ChatGPT 和 claude.ai 網頁版不會在你的電腦上執行程式，只能用「網址」連到 MCP 伺服器。所以要做兩件事：讓栗比比用網址提供服務，再給它一個外面連得到的 HTTPS 網址。
+栗比比已經架在網路上，加一個連接器就能用，不用下載任何東西。完整圖文教學：**<https://skwicat.com/kuri-bibi>**
 
-> 比價和看板都能用：看板會直接顯示在對話裡。看板的資料（分類、你按的喜歡、松果罐）存在執行栗比比的電腦上，預設在 `~/kuri-bibi-boards`。
+連接器網址：
 
-### 步驟 1：用網址模式啟動栗比比
+```
+https://skwicat.com/kuri-bibi/mcp
+```
 
-先照上面「安裝」把專案下載好，然後在專案資料夾執行：
+### ChatGPT
+
+1. 打開 [chatgpt.com/plugins](https://chatgpt.com/plugins)，按右上角的「新增」→「新增自訂 MCP 伺服器」。
+2. 名稱填「栗比比」，伺服器 URL 貼上連接器網址，身分驗證改成「無需身分驗證」，勾選「我已瞭解並希望繼續」，按「建立為外掛程式」。
+3. 按「連接 栗比比」。
+4. 開新對話，輸入 `@栗` 選「栗比比」，再打想買的東西，例如「我想買保溫瓶，幫我做個看板挑」。
+
+<p><img src="deploy/cloudflare-worker/shots/chatgpt-2-form.webp" alt="ChatGPT 的新增自訂 MCP 伺服器表單" width="360"> <img src="deploy/cloudflare-worker/shots/chatgpt-6-board.webp" alt="ChatGPT 對話裡的保溫瓶看板" width="360"></p>
+
+實測 ChatGPT 免費帳號的網頁版就能加。
+
+### claude.ai（Claude Desktop、手機 App 會跟著有）
+
+1. 打開 [claude.ai/plugins](https://claude.ai/plugins)（左側選單「外掛程式」），按右上角的「新增 ▾」，選新增自訂連接器。
+2. 伺服器 URL 貼上連接器網址，按「繼續」。
+3. 名稱預設是「Skwicat MCP」，改成「栗比比」；登入方式維持「無需登入」，按「新增」。
+4. 看到「已連接至 栗比比」就好了。按「在對話中試用」開新對話，打想買的東西。第一次用時 Claude 可能會問能不能使用栗比比的工具，選允許。
+
+<p><img src="deploy/cloudflare-worker/shots/claude-3-name.webp" alt="claude.ai 新增自訂連接器，名稱改成栗比比" width="360"> <img src="deploy/cloudflare-worker/shots/claude-6-board.webp" alt="claude.ai 對話裡的保溫瓶看板" width="360"></p>
+
+免費方案可以加 1 個自訂連接器；Team、Enterprise 方案要由組織擁有者在管理設定裡加。
+
+### 要知道的事
+
+- **免費**：回答你的是你自己的 ChatGPT 或 Claude，用的是你帳號原本的額度。
+- **只查公開價格**：不用登入，不會碰到你的帳號或檔案。
+- **看板 7 天後刪除**：看板只存商品、AI 的分類和你按的喜歡。松果罐用瀏覽器裡的隨機編號區分，不對應任何身分。
+- **可能暫停**：伺服器設了每月預算上限，用量超過時當月會停止服務，下個月恢復。
+
+## 自己架設
+
+想在自己的電腦或雲端帳號執行，讓 ChatGPT、claude.ai 連到你自己的網址，先照上面「安裝」把專案下載好，再用網址模式啟動：
 
 ```bash
 uv run kuri-bibi-mcp --http
 ```
 
-看到 `Uvicorn running on http://127.0.0.1:8000` 就是好了。這個視窗不要關。
+服務在 `http://127.0.0.1:8000/mcp`。ChatGPT、claude.ai 只能連到外面連得到的 HTTPS 網址，所以還要一個公開網址，下面兩種擇一。看板資料預設存在 `~/kuri-bibi-boards`，可用環境變數 `KURI_BIBI_BOARD_DIR` 改位置。
 
-### 步驟 2：取得公開的 HTTPS 網址
+### 在自己的電腦上，用 Cloudflare 免費通道
 
-用 Cloudflare 的免費通道，不用註冊帳號。另外開一個終端機視窗：
+另外開一個終端機視窗（macOS 用 `brew install cloudflared` 安裝）：
 
 ```powershell
 winget install --id Cloudflare.cloudflared
@@ -131,23 +172,16 @@ winget install --id Cloudflare.cloudflared
 cloudflared tunnel --url http://localhost:8000
 ```
 
-畫面上會出現一個像 `https://xxxx-xxxx.trycloudflare.com` 的網址。**連線網址是它後面加上 `/mcp`**，例如 `https://xxxx-xxxx.trycloudflare.com/mcp`。
+畫面上的 `https://xxxx-xxxx.trycloudflare.com` 後面加上 `/mcp` 就是連接器網址。電腦和兩個視窗都要一直開著；每次重新執行網址都會變，要固定網址可以用 Cloudflare 帳號建立[具名通道](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)。知道網址的人都能用，不用時把視窗關掉。
 
-> macOS 用 `brew install cloudflared` 安裝。
+### 放到 Google Cloud Run
 
-要注意：
-- **電腦要開著**：兩個視窗都要一直開著，關掉後 ChatGPT、Claude 就連不到。
-- **網址每次都會變**：重新執行 `cloudflared` 會拿到新網址，要回到 ChatGPT、claude.ai 把連接器的網址改掉。想要固定網址，可以用 Cloudflare 帳號建立[具名通道](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)。
-- **知道網址的人都能用**：栗比比只會查公開的商品價格，不會碰到你的檔案或帳號，但搜尋是從你的網路連出去的。不用的時候把兩個視窗關掉。
-- **為什麼不放到雲端主機**：博客來等網站會擋海外和雲端機房的連線，在台灣的電腦上執行，15 個平台才查得齊。
+skwicat.com 上的栗比比就是這樣架的：
 
-### 步驟 3A：連到 ChatGPT
-
-<!-- CHATGPT_STEPS -->
-
-### 步驟 3B：連到 claude.ai 網頁版
-
-<!-- CLAUDE_STEPS -->
+- **`Dockerfile`**：網址模式的容器。放在台灣機房（`asia-east1`），15 個平台都查得到，結果和在台灣的電腦上一樣。
+- **看板資料**：掛一個 Cloud Storage bucket 到容器裡，`KURI_BIBI_BOARD_DIR` 指到掛載的資料夾；bucket 設生命週期規則，`app-boards/` 7 天後刪除。
+- **`deploy/budget-cap/`**：預算上限。帳單預算通知送到 Pub/Sub，這個 Cloud Function 收到用量達到預算的通知時，把專案的帳單帳戶解除連結，服務就停下來，不會超支。
+- **`deploy/cloudflare-worker/`**：把 `skwicat.com/kuri-bibi` 轉到 Cloud Run 的 Cloudflare Worker，網址根目錄是上面的教學頁。Cloud Run 位址用 `npx wrangler secret put ORIGIN` 設定，不放進 git。
 
 ## 工具參數
 
@@ -243,6 +277,7 @@ uv run mypy src/kuri_bibi/ --ignore-missing-imports
 ## 版本歷史
 
 ### 未發布
+- ☁️ **架在網路上**：<https://skwicat.com/kuri-bibi> 提供連接器網址和圖文教學，ChatGPT、claude.ai 加個連接器就能用。服務跑在 Cloud Run 台灣機房，設每月預算上限，超過自動停用帳單；新增 `Dockerfile` 與 `deploy/`
 - 🌐 **網址模式**：`kuri-bibi-mcp --http` 以 Streamable HTTP（`/mcp`）提供服務，給 ChatGPT、claude.ai 網頁版連線；`compare_prices` 標示為唯讀，ChatGPT 不會每次搜尋都要求確認
 - 🪟 **看板改用 MCP Apps**：ChatGPT、claude.ai、Claude Desktop 直接在對話裡顯示看板，不必建立 Artifact；看板資料存在栗比比這邊，AI 用新工具 `board_read`、`board_write` 讀寫，看板每 3 秒同步；你按的喜歡、需求和價格範圍會自動告訴 AI。查評價、備用商品分類、更新松果罐價格改成在聊天裡請 AI 做（新工具 `board_reserve_sheets` 讓 AI 看備用商品照片）。Claude Code 仍用 Artifact 看板
 - 🐛 **工具說明沒有完整送到 AI**：FastMCP 只保留 docstring 開頭的說明和參數，寫在 `Returns` 底下的內容會被丟掉，所以看板的 7 個操作步驟、比價結果要顯示圖片和標示二手的說明，AI 都沒收到。比價的說明移到開頭；看板步驟改成隨結果一起回傳，只在建看板時才佔用字數。測試改成檢查 AI 實際收到的內容
